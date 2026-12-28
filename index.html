@@ -90,7 +90,7 @@
         <div class="sub">هواشناسی کوهستان‌های ایران بر اساس ارتفاع قله</div>
       </div>
     </div>
-    <div class="badge">نسخه 0.5</div>
+    <div class="badge">نسخه 0.5.1</div>
   </header>
 
   <img class="hero" src="hero.svg" alt="تصویر کوهستان">
@@ -488,7 +488,7 @@ async function searchPeaks(){
       if(item.elev) score += 8;
       if(item.distance != null) score += Math.max(0, 30 - item.distance / 5);
       item.score = score;
-      const key = `${normalize(item.name)}-${item.lat.toFixed(3)}-${item.lon.toFixed(3)}`;
+      const key = item.lat != null ? `${normalize(item.name)}-${item.lat.toFixed(3)}-${item.lon.toFixed(3)}` : `noloc-${item.id}`;
       if(!unique.has(key) || unique.get(key).score < score) unique.set(key,item);
     }
 
@@ -545,6 +545,7 @@ function renderCandidates(){
 async function selectPeak(peak){
   if(peak.lat == null || peak.lon == null){
     $("status").textContent = `برای ${peak.name} هنوز مختصات دقیق ثبت نشده؛ تحلیل هوا بدون مختصات انجام نمی‌شود. اگر ترک GPS یا مختصات قله را داری، به Muse بده تا اضافه کند.`;
+    $("status").scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
   if(!peak.elev){
@@ -801,7 +802,8 @@ function renderCityPeaks(){
     </button>`).join("");
   document.querySelectorAll("[data-city-index]").forEach(el=>{
     el.onclick = () => {
-      candidates = list;
+      candidates = [];
+      $("results").innerHTML = "";
       selectPeak(list[Number(el.dataset.cityIndex)]);
     };
   });
