@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1622">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MeHike">
+  <title>MeHike — نمونه اولیه هواشناسی کوهستان</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root{
+      --bg:#0b1622; --panel:#122334; --panel2:#162b40; --text:#f2f7fb; --muted:#a9bfd1;
+      --accent:#57c7ff; --good:#42d392; --warn:#ffca57; --bad:#ff6b6b; --line:#27445e;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#1d4a6b 0,transparent 60%),var(--bg);color:var(--text)}
+    main{max-width:980px;margin:auto;padding:20px 16px 44px}
+    header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:8px 0 18px}
+    h1{font-size:34px;margin:0;letter-spacing:.2px} h1 span{color:var(--accent)}
+    .sub{color:var(--muted);line-height:1.9;margin-top:6px}
+    .badge{white-space:nowrap;background:#17344d;border:1px solid var(--line);padding:8px 12px;border-radius:999px;color:#cfe9ff;font-size:13px}
+    .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 16px 40px rgba(0,0,0,.22)}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:14px;min-height:104px}
+    .label{color:var(--muted);font-size:13px;margin-bottom:8px}.value{font-size:26px;font-weight:750}.unit{font-size:13px;color:var(--muted);font-weight:500}
+    .small{color:var(--muted);font-size:13px;line-height:1.8}
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    input,select,button{font:inherit;border-radius:12px;border:1px solid var(--line);background:#0d1d2c;color:var(--text);padding:11px 12px;width:100%}
+    button{background:var(--accent);color:#062033;border:0;font-weight:800;cursor:pointer}
+    button.secondary{background:#17344d;color:var(--text);border:1px solid var(--line)}
+    .controls{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:12px;align-items:end}
+    details{margin-top:14px} summary{cursor:pointer;color:#cfe9ff}
+    .custom{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+    .risk{display:flex;gap:18px;align-items:center}.score{font-size:52px;font-weight:900;line-height:1}
+    .bar{height:12px;background:#0a1724;border-radius:999px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:var(--good);transition:.3s}
+    ul{margin:8px 0;padding-right:20px;line-height:2}
+    .hours{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px}
+    .hour{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px;text-align:center;cursor:pointer}
+    .hour.active{outline:2px solid var(--accent)}
+    table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--muted);font-size:13px}
+    .notice{border-right:4px solid var(--warn);background:rgba(255,202,87,.09);padding:12px 14px;border-radius:12px;line-height:1.9}
+    .error{border-right-color:var(--bad);background:rgba(255,107,107,.1)}
+    footer{color:var(--muted);line-height:1.9;font-size:13px;margin-top:20px}
+    a{color:var(--accent)}
+    @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.controls,.custom{grid-template-columns:1fr 1fr}header{display:block}.badge{display:inline-block;margin-top:10px}h1{font-size:30px}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Me<span>Hike</span></h1>
+      <div class="sub">نمونه اولیه PWA برای بررسی شرایط جوی قله‌های ایران؛ فعلاً با سبلان و امکان واردکردن قله دلخواه.</div>
+    </div>
+    <div class="badge">نسخه آزمایشی 0.1</div>
+  </header>
+
+  <section class="panel">
+    <div class="controls">
+      <div>
+        <label for="peak">قله</label>
+        <select id="peak">
+          <option value="sabalan">سبلان — ۴۸۱۱ متر</option>
+          <option value="custom">قله دلخواه</option>
+        </select>
+      </div>
+      <div>
+        <label for="date">روز</label>
+        <select id="date"></select>
+      </div>
+      <div>
+        <label for="hour">ساعت</label>
+        <select id="hour"></select>
+      </div>
+      <button id="refresh" type="button">به‌روزرسانی</button>
+    </div>
+
+    <details id="customBox">
+      <summary>مشخصات قله دلخواه</summary>
+      <div class="custom">
+        <div><label for="name">نام قله</label><input id="name" value="قله من"></div>
+        <div><label for="lat">عرض جغرافیایی</label><input id="lat" inputmode="decimal" value="38.270"></div>
+        <div><label for="lon">طول جغرافیایی</label><input id="lon" inputmode="decimal" value="47.830"></div>
+        <div><label for="elev">ارتفاع، متر</label><input id="elev" inputmode="numeric" value="4811"></div>
+      </div>
+    </details>
+    <p class="small" id="status">در حال دریافت داده…</p>
+  </section>
+
+  <section class="panel" id="riskPanel">
+    <div class="risk">
+      <div>
+        <div class="label">شاخص اولیه خطر شرایط جوی</div>
+        <div class="score" id="riskScore">—</div>
+      </div>
+      <div style="flex:1">
+        <strong id="riskLevel">در حال محاسبه</strong>
+        <div class="bar"><i id="riskBar"></i></div>
+        <div class="small">این شاخص قانون‌محور و شفاف است، اما جایگزین قضاوت کوهنورد و هشدار رسمی نیست.</div>
+      </div>
+    </div>
+    <ul id="riskReasons"></ul>
+  </section>
+
+  <section class="grid" id="cards"></section>
+
+  <section class="panel">
+    <h2>پیش‌بینی ساعتی روز انتخاب‌شده</h2>
+    <div class="hours" id="hours"></div>
+  </section>
+
+  <section class="panel">
+    <h2>پروفایل ارتفاعی تقریبی</h2>
+    <p class="small">دما و باد برای همان مختصات، با ارتفاع‌های متفاوت از API درخواست می‌شود. در نمونه اولیه گام‌ها ۵۰۰ متری‌اند، نه ۱۰۰ متری؛ چون دقت واقعی مدل‌ها معمولاً چنین جزئیاتی را پشتیبانی نمی‌کند.</p>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>ارتفاع</th><th>دما</th><th>دمای احساسی</th><th>باد</th><th>تندباد</th></tr></thead>
+      <tbody id="profile"><tr><td colspan="5">در حال محاسبه…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel">
+    <h2>پیشنهاد اولیه لباس و تجهیزات</h2>
+    <ul id="gear"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>نصب روی آیفون</h2>
+    <p class="small">این صفحه را در Safari باز کن، دکمه Share را بزن و «Add to Home Screen» را انتخاب کن. برای نصب واقعی PWA و کش آفلاین، صفحه باید روی HTTPS منتشر شده باشد.</p>
+    <button class="secondary" id="install" type="button" hidden>نصب MeHike</button>
+  </section>
+
+  <div class="notice" id="warning">
+    داده‌ها از مدل‌های هواشناسی می‌آیند و ممکن است با شرایط واقعی یال، دهلیز و قله تفاوت داشته باشند. قبل از صعود، زمان دریافت داده و هشدارهای رسمی را بررسی کن.
+  </div>
+
+  <footer>
+    منبع داده: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a>؛ ارتفاع قله به API داده می‌شود تا محاسبات برای همان ارتفاع تنظیم شود. احتمال رعدوبرق به‌صورت درصد ساختگی نمایش داده نمی‌شود؛ فقط بر اساس کد وضعیت هوا و CAPE، سطح هشدار نشان داده می‌شود.
+  </footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fa = (n, digits=0) => n == null || Number.isNaN(Number(n)) ? "—" : Number(n).toLocaleString("fa-IR",{maximumFractionDigits:digits,minimumFractionDigits:digits});
+const peaks = { sabalan:{name:"سبلان",lat:38.270,lon:47.830,elev:4811} };
+let forecast = null;
+let fetchedAt = null;
+let installPrompt = null;
+
+const hourlyVars = [
+  "temperature_2m","apparent_temperature","relative_humidity_2m","precipitation_probability",
+  "precipitation","rain","snowfall","weather_code","pressure_msl","surface_pressure",
+  "cloud_cover","visibility","wind_speed_10m","wind_direction_10m","wind_gusts_10m",
+  "freezing_level_height","cape","uv_index"
+];
+
+function currentPeak(){
+  if($("peak").value === "sabalan") return peaks.sabalan;
+  return {
+    name:$("name").value.trim() || "قله دلخواه",
+    lat:Number($("lat").value), lon:Number($("lon").value), elev:Number($("elev").value)
+  };
+}
+
+function apiUrl(peak, elev=peak.elev){
+  const p = new URLSearchParams({
+    latitude:peak.lat, longitude:peak.lon, elevation:elev,
+    hourly:hourlyVars.join(","), forecast_days:"7",
+    timezone:"Asia/Tehran", wind_speed_unit:"kmh"
+  });
+  return `https://api.open-meteo.com/v1/forecast?${p}`;
+}
+
+async function fetchForecast(){
+  const peak = currentPeak();
+  if(![peak.lat,peak.lon,peak.elev].every(Number.isFinite)) throw new Error("مختصات یا ارتفاع معتبر نیست.");
+  $("status").textContent = `در حال دریافت پیش‌بینی ${peak.name}…`;
+  try{
+    const res = await fetch(apiUrl(peak), {cache:"no-store"});
+    if(!res.ok) throw new Error(`خطای API: ${res.status}`);
+    forecast = await res.json();
+    fetchedAt = new Date();
+    localStorage.setItem("mehike:last", JSON.stringify({forecast,fetchedAt:fetchedAt.toISOString(),peak}));
+    $("status").textContent = `${peak.name}، ارتفاع مبنا ${fa(peak.elev)} متر — دریافت داده: ${fetchedAt.toLocaleString("fa-IR")}`;
+  }catch(err){
+    const cached = JSON.parse(localStorage.getItem("mehike:last") || "null");
+    if(!cached) throw err;
+    forecast = cached.forecast; fetchedAt = new Date(cached.fetchedAt);
+    $("status").textContent = `اتصال برقرار نشد؛ آخرین داده ذخیره‌شده نمایش داده می‌شود. زمان دریافت: ${fetchedAt.toLocaleString("fa-IR")}`;
+  }
+  buildDateOptions();
+  render();
+  loadProfile();
+}
+
+function buildDateOptions(){
+  const days = [...new Set(forecast.hourly.time.map(t => t.slice(0,10)))];
+  const old = $("date").value;
+  $("date").innerHTML = days.map(d => {
+    const date = new Date(d + "T12:00:00");
+    return `<option value="${d}">${date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"})}</option>`;
+  }).join("");
+  if(days.includes(old)) $("date").value = old;
+  if(!$("hour").options.length){
+    $("hour").innerHTML = Array.from({length:24},(_,h)=>`<option value="${h}">${fa(h)}:۰۰</option>`).join("");
+    $("hour").value = Math.min(23, new Date().getHours() + 1);
+  }
+}
+
+function selectedIndex(){
+  const target = `${$("date").value}T${String($("hour").value).padStart(2,"0")}:00`;
+  const i = forecast.hourly.time.indexOf(target);
+  return i >= 0 ? i : 0;
+}
+const val = (name,i) => forecast.hourly[name]?.[i];
+
+function compass(deg){
+  if(deg == null) return "—";
+  const dirs=["شمال","شمال‌شرقی","شرق","جنوب‌شرقی","جنوب","جنوب‌غربی","غرب","شمال‌غربی"];
+  return dirs[Math.round(deg/45)%8];
+}
+function weatherText(code){
+  const map={0:"آسمان صاف",1:"عمدتاً صاف",2:"نیمه‌ابری",3:"ابری",45:"مه",48:"مه یخ‌زده",51:"نم‌نم باران",53:"نم‌نم باران",55:"نم‌نم شدید",56:"نم‌نم یخ‌زده",57:"نم‌نم یخ‌زده",61:"باران خفیف",63:"باران",65:"باران شدید",66:"باران یخ‌زده",67:"باران یخ‌زده شدید",71:"برف خفیف",73:"برف",75:"برف شدید",77:"دانه برف",80:"رگبار خفیف",81:"رگبار",82:"رگبار شدید",85:"رگبار برف",86:"رگبار برف شدید",95:"رعدوبرق",96:"رعدوبرق و تگرگ",97:"رعدوبرق شدید",99:"رعدوبرق و تگرگ شدید"};
+  return map[code] || "نامشخص";
+}
+
+function risk(i){
+  let score=0; const reasons=[];
+  const gust=val("wind_gusts_10m",i), wind=val("wind_speed_10m",i), feels=val("apparent_temperature",i);
+  const vis=val("visibility",i), prob=val("precipitation_probability",i), snow=val("snowfall",i);
+  const precip=val("precipitation",i), code=val("weather_code",i), cape=val("cape",i);
+
+  if(gust>=80){score+=38;reasons.push(`تندباد بسیار شدید: ${fa(gust)} کیلومتر بر ساعت`)}
+  else if(gust>=60){score+=28;reasons.push(`تندباد شدید: ${fa(gust)} کیلومتر بر ساعت`)}
+  else if(gust>=45){score+=18;reasons.push(`تندباد قابل توجه: ${fa(gust)} کیلومتر بر ساعت`)}
+  else if(gust>=30){score+=8;reasons.push(`باد نسبتاً قوی: تندباد ${fa(gust)} کیلومتر بر ساعت`)}
+
+  if(feels<=-25){score+=30;reasons.push(`سرمای احساسی بسیار شدید: ${fa(feels)} درجه`)}
+  else if(feels<=-15){score+=20;reasons.push(`سرمای احساسی شدید: ${fa(feels)} درجه`)}
+  else if(feels<=-5){score+=10;reasons.push(`دمای احساسی زیر صفر: ${fa(feels)} درجه`)}
+
+  if(vis!=null && vis<200){score+=25;reasons.push(`دید بسیار کم: حدود ${fa(vis)} متر`)}
+  else if(vis!=null && vis<1000){score+=15;reasons.push(`دید محدود: حدود ${fa(vis)} متر`)}
+  else if(vis!=null && vis<5000){score+=6;reasons.push(`کاهش دید: حدود ${fa(vis/1000,1)} کیلومتر`)}
+
+  if([95,96,97,99].includes(code)){score+=35;reasons.push("مدل وضعیت رعدوبرق نشان می‌دهد")}
+  else if(cape>=1000){score+=14;reasons.push(`ناپایداری جوی بالا: CAPE ${fa(cape)}`)}
+  else if(cape>=500){score+=7;reasons.push(`ناپایداری جوی متوسط: CAPE ${fa(cape)}`)}
+
+  if(snow>=2){score+=18;reasons.push(`برف قابل توجه در یک ساعت: ${fa(snow,1)} سانتی‌متر`)}
+  else if(snow>0){score+=8;reasons.push(`احتمال بارش برف: ${fa(snow,1)} سانتی‌متر در ساعت`)}
+  if(prob>=70 && precip>0){score+=10;reasons.push(`احتمال بارش بالا: ${fa(prob)}٪`)}
+  else if(prob>=40){score+=5;reasons.push(`احتمال بارش: ${fa(prob)}٪`)}
+
+  score=Math.min(100,Math.round(score));
+  if(!reasons.length) reasons.push("در داده این ساعت عامل خطر برجسته‌ای دیده نمی‌شود؛ این به معنی امن‌بودن قطعی مسیر نیست.");
+  const level = score>=75 ? "خیلی بالا" : score>=50 ? "بالا" : score>=25 ? "متوسط" : "کم";
+  const color = score>=75 ? "var(--bad)" : score>=50 ? "#ff9f57" : score>=25 ? "var(--warn)" : "var(--good)";
+  return {score,level,color,reasons};
+}
+
+function gear(i){
+  const feels=val("apparent_temperature",i), gust=val("wind_gusts_10m",i), snow=val("snowfall",i);
+  const rain=val("rain",i), prob=val("precipitation_probability",i), vis=val("visibility",i), uv=val("uv_index",i);
+  const items=["چراغ پیشانی و باتری اضافه","آب و خوراکی کافی","نقشه/ترک آفلاین و پاوربانک","کیت کمک‌های اولیه و پتوی نجات"];
+  if(feels<=5) items.push("لایه پایه گرم، لایه میانی و کاپشن پر یا الیاف");
+  if(feels<=-10) items.push("دستکش دولایه، کلاه گرم، بالاکلاوا و جوراب پشمی اضافه");
+  if(gust>=35) items.push("بادگیر/گورتکس کاملاً ضدباد و محافظ صورت");
+  if(prob>=30 || rain>0) items.push("پوشش ضدآب کامل و کاور کوله");
+  if(snow>0) items.push("گتر، کفش مناسب برف و بررسی نیاز به کرامپون/یخ‌شکن بر اساس مسیر");
+  if(vis!=null && vis<1000) items.push("قطب‌نما و آمادگی ناوبری در دید کم؛ به GPS تنها تکیه نکن");
+  if(uv>=6) items.push("عینک آفتابی کوهستان و ضدآفتاب");
+  return [...new Set(items)];
+}
+
+function card(label,value,unit="",small=""){
+  return `<article class="card"><div class="label">${label}</div><div class="value">${value} <span class="unit">${unit}</span></div><div class="small">${small}</div></article>`;
+}
+
+function render(){
+  if(!forecast) return;
+  const i=selectedIndex();
+  const r=risk(i);
+  $("riskScore").textContent=fa(r.score);
+  $("riskLevel").textContent=`سطح خطر: ${r.level}`;
+  $("riskBar").style.width=r.score+"%";
+  $("riskBar").style.background=r.color;
+  $("riskReasons").innerHTML=r.reasons.map(x=>`<li>${x}</li>`).join("");
+
+  const freezing=val("freezing_level_height",i);
+  const snowline = freezing==null ? null : Math.max(0,Math.round((freezing-300)/100)*100);
+  const code=val("weather_code",i), cape=val("cape",i);
+  const thunder = [95,96,97,99].includes(code) ? "هشدار بالا" : cape>=1000 ? "ناپایداری بالا" : cape>=500 ? "ناپایداری متوسط" : "نشانه برجسته‌ای نیست";
+
+  $("cards").innerHTML=[
+    card("وضعیت هوا",weatherText(code),"",`کد مدل: ${fa(code)}`),
+    card("دمای قله",fa(val("temperature_2m",i),1),"°C",`احساسی: ${fa(val("apparent_temperature",i),1)} °C`),
+    card("باد",fa(val("wind_speed_10m",i)),"km/h",`${compass(val("wind_direction_10m",i))}، تندباد ${fa(val("wind_gusts_10m",i))} km/h`),
+    card("احتمال بارش",fa(val("precipitation_probability",i)),"٪",`مجموع: ${fa(val("precipitation",i),1)} mm`),
+    card("باران / برف",`${fa(val("rain",i),1)} / ${fa(val("snowfall",i),1)}`,"mm / cm","در ساعت انتخاب‌شده"),
+    card("دید افقی",val("visibility",i)==null?"—":fa(val("visibility",i)/1000,1),"km",val("visibility",i)<1000?"احتمال مه یا دید بسیار محدود":""),
+    card("فشار سطح قله",fa(val("surface_pressure",i)),"hPa",`فشار سطح دریا: ${fa(val("pressure_msl",i))} hPa`),
+    card("خط انجماد",fa(freezing),"متر",snowline?`برآورد تقریبی خط برف: ${fa(snowline)} متر`:""),
+    card("رعدوبرق",thunder,"",`CAPE: ${fa(cape)} J/kg`),
+    card("پوشش ابر",fa(val("cloud_cover",i)),"٪",`رطوبت: ${fa(val("relative_humidity_2m",i))}٪`),
+    card("شاخص UV",fa(val("uv_index",i),1),"","در ارتفاع، محافظت از پوست و چشم مهم است"),
+    card("زمان پیش‌بینی",forecast.hourly.time[i].slice(11,16),"",forecast.hourly.time[i].slice(0,10))
+  ].join("");
+
+  $("gear").innerHTML=gear(i).map(x=>`<li>${x}</li>`).join("");
+  renderHours();
+}
+
+function renderHours(){
+  const day=$("date").value;
+  $("hours").innerHTML=forecast.hourly.time.map((t,i)=>{
+    if(!t.startsWith(day)) return "";
+    const h=Number(t.slice(11,13));
+    return `<div class="hour ${h==Number($("hour").value)?"active":""}" data-hour="${h}">
+      <strong>${fa(h)}:۰۰</strong><br>${weatherText(val("weather_code",i))}<br>
+      ${fa(val("temperature_2m",i),1)}°C<br><span class="small">باد ${fa(val("wind_speed_10m",i))} km/h<br>بارش ${fa(val("precipitation_probability",i))}٪</span>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".hour").forEach(el=>el.onclick=()=>{$("hour").value=el.dataset.hour;render();loadProfile();});
+}
+
+async function loadProfile(){
+  if(!forecast) return;
+  const peak=currentPeak(), i=selectedIndex();
+  const start=Math.max(0,Math.floor((peak.elev-2000)/500)*500);
+  const levels=[];
+  for(let e=start;e<peak.elev;e+=500) levels.push(e);
+  levels.push(peak.elev);
+  $("profile").innerHTML=`<tr><td colspan="5">در حال دریافت پروفایل ارتفاعی…</td></tr>`;
+  try{
+    const rows=await Promise.all(levels.map(async elev=>{
+      if(elev===peak.elev) return {elev,data:forecast};
+      const res=await fetch(apiUrl(peak,elev));
+      if(!res.ok) throw new Error("profile");
+      return {elev,data:await res.json()};
+    }));
+    $("profile").innerHTML=rows.map(({elev,data})=>{
+      const h=data.hourly;
+      return `<tr><td>${fa(elev)} متر</td><td>${fa(h.temperature_2m[i],1)}°C</td><td>${fa(h.apparent_temperature[i],1)}°C</td><td>${fa(h.wind_speed_10m[i])} km/h</td><td>${fa(h.wind_gusts_10m[i])} km/h</td></tr>`;
+    }).join("");
+  }catch{
+    $("profile").innerHTML=`<tr><td colspan="5">پروفایل ارتفاعی در دسترس نیست؛ داده قله همچنان نمایش داده می‌شود.</td></tr>`;
+  }
+}
+
+$("refresh").onclick=()=>fetchForecast().catch(showError);
+$("peak").onchange=()=>{$("customBox").open=$("peak").value==="custom";fetchForecast().catch(showError)};
+$("date").onchange=()=>{render();loadProfile()};
+$("hour").onchange=()=>{render();loadProfile()};
+["name","lat","lon","elev"].forEach(id=>$(id).addEventListener("change",()=>{
+  if($("peak").value==="custom") fetchForecast().catch(showError);
+}));
+
+function showError(err){
+  $("status").textContent="دریافت داده انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.";
+  $("warning").classList.add("error");
+  $("warning").textContent=`خطا: ${err.message}. هیچ داده ساختگی نمایش داده نمی‌شود.`;
+}
+
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault(); installPrompt=e; $("install").hidden=false;
+});
+$("install").onclick=async()=>{ if(installPrompt){installPrompt.prompt(); await installPrompt.userChoice;} };
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+fetchForecast().catch(showError);
+</script>
+</body>
+</html>
