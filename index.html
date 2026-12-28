@@ -13,16 +13,16 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     :root{
-      --bg:#0b1622; --panel:#122334; --panel2:#162b40; --text:#f2f7fb; --muted:#a9bfd1;
-      --accent:#57c7ff; --good:#42d392; --warn:#ffca57; --bad:#ff6b6b; --line:#27445e;
+      --bg:#08131f; --panel:#10233a; --panel2:#173453; --text:#f2f7fb; --muted:#a9bfd1;
+      --accent:#4fd1c5; --accent2:#ffb454; --good:#42d392; --warn:#ffca57; --bad:#ff6b6b; --line:#27445e;
     }
     *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#1d4a6b 0,transparent 60%),var(--bg);color:var(--text)}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(900px 520px at 85% -10%,#14586b 0,transparent 55%),radial-gradient(700px 420px at 0% 0%,rgba(255,140,66,.22) 0,transparent 55%),linear-gradient(180deg,#0a1a2c,var(--bg));color:var(--text)}
     main{max-width:980px;margin:auto;padding:20px 16px 44px}
     header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:8px 0 18px}
     .brand{display:flex;gap:14px;align-items:center}
     .brand img{width:64px;height:64px;border-radius:18px}
-    h1{font-size:34px;margin:0;letter-spacing:.2px} h1 span{color:var(--accent)}
+    h1{font-size:34px;margin:0;letter-spacing:.2px} h1 span{color:var(--accent2)}
     .sub{color:var(--muted);line-height:1.9;margin-top:4px}
     .badge{white-space:nowrap;background:#17344d;border:1px solid var(--line);padding:8px 12px;border-radius:999px;color:#cfe9ff;font-size:13px}
     .hero{width:100%;height:190px;object-fit:cover;border-radius:22px;border:1px solid var(--line);display:block}
@@ -36,7 +36,7 @@
     label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
     input,select,button{font:inherit;border-radius:12px;border:1px solid var(--line);background:#0d1d2c;color:var(--text);padding:11px 12px;width:100%}
     input::placeholder{color:#718da3}
-    button{background:var(--accent);color:#062033;border:0;font-weight:800;cursor:pointer}
+    button{background:linear-gradient(135deg,var(--accent),#38b6ff);color:#062033;border:0;font-weight:800;cursor:pointer}
     button:disabled{opacity:.45;cursor:not-allowed}
     button.secondary{background:#17344d;color:var(--text);border:1px solid var(--line)}
     .search{display:grid;grid-template-columns:1.3fr 1fr auto;gap:12px;align-items:end}
@@ -60,6 +60,16 @@
     .error{border-right-color:var(--bad);background:rgba(255,107,107,.1)}
     footer{color:var(--muted);line-height:1.9;font-size:13px;margin-top:20px}
     a{color:var(--accent)}
+    .nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+    .nav button{padding:15px;font-size:16px;border-radius:16px}
+    .nav button.infoBtn{background:linear-gradient(135deg,#ff9a3d,#ff6b6b);color:#2b1200}
+    .peaklist{display:grid;gap:9px;margin-top:14px}
+    .terms{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+    .term{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:14px}
+    .term h3{margin:8px 0 6px;font-size:17px;color:var(--accent2)}
+    .term p{margin:0;color:var(--muted);line-height:1.9;font-size:14px}
+    .term svg{width:100%;height:92px;display:block}
+    @media(max-width:760px){.terms{grid-template-columns:1fr}}
     [hidden]{display:none!important}
     @media(max-width:760px){
       .grid{grid-template-columns:repeat(2,1fr)}
@@ -80,10 +90,31 @@
         <div class="sub">هواشناسی کوهستان‌های ایران بر اساس ارتفاع قله</div>
       </div>
     </div>
-    <div class="badge">نسخه 0.2</div>
+    <div class="badge">نسخه 0.5</div>
   </header>
 
   <img class="hero" src="hero.svg" alt="تصویر کوهستان">
+  <div class="nav">
+    <button id="cityBtn" type="button">🏔 قله‌های شهرها</button>
+    <button id="infoBtn" class="infoBtn" type="button">ℹ️ اطلاعات</button>
+  </div>
+
+  <section class="panel" id="cityPanel" hidden>
+    <h2 style="margin-top:0">قله‌های شهر</h2>
+    <label for="citySelect">شهر را انتخاب کن</label>
+    <select id="citySelect">
+      <option value="baneh">بانه</option>
+    </select>
+    <p class="small">قله‌های ذخیره‌شده بانه از بلندترین تا کوتاه‌ترین. روی هر قله بزن تا تحلیل هواشناسی‌اش باز شود. شهرهای دیگر بعداً اضافه می‌شوند.</p>
+    <div class="peaklist" id="cityPeaks"></div>
+  </section>
+
+  <section class="panel" id="infoPanel" hidden>
+    <h2 style="margin-top:0">اطلاعات</h2>
+    <button id="termsBtn" type="button">اصطلاحات کوهستان</button>
+    <div class="terms" id="terms" hidden></div>
+  </section>
+
 
   <section class="panel">
     <div class="search">
@@ -131,6 +162,10 @@
       <div>
         <strong id="selectedName"></strong>
         <div class="small" id="selectedMeta"></div>
+        <div style="display:flex;gap:8px;align-items:end;margin-top:10px;flex-wrap:wrap">
+          <div><label for="fixElev">اگر ارتفاع اشتباه است، اصلاحش کن (متر)</label><input id="fixElev" inputmode="numeric" style="max-width:180px"></div>
+          <button class="secondary" id="fixElevBtn" type="button">تحلیل با ارتفاع اصلاح‌شده</button>
+        </div>
       </div>
     </div>
   </section>
@@ -176,7 +211,7 @@
   </div>
 
   <footer>
-    جست‌وجوی قله: OpenStreetMap، Nominatim و Overpass. ارتفاع: برچسب ارتفاع OpenStreetMap و مدل ارتفاعی Copernicus از طریق Open-Meteo. هواشناسی: Open-Meteo. احتمال رعدوبرق به‌صورت درصد ساختگی نمایش داده نمی‌شود؛ فقط سطح هشدار بر اساس کد وضعیت هوا و CAPE نشان داده می‌شود.
+    جست‌وجوی قله: پایگاه محلی MeHike برای برخی قله‌های کردستان، به‌همراه OpenStreetMap، Nominatim و Overpass. ارتفاع: برچسب ارتفاع OpenStreetMap و مدل ارتفاعی Copernicus از طریق Open-Meteo. هواشناسی: Open-Meteo. احتمال رعدوبرق به‌صورت درصد ساختگی نمایش داده نمی‌شود؛ فقط سطح هشدار بر اساس کد وضعیت هوا و CAPE نشان داده می‌شود.
   </footer>
 </main>
 
@@ -212,7 +247,8 @@ const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 
 function normalize(text=""){
   return String(text)
-    .replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/ة/g,"ه")
+    .replace(/[يىئ]/g,"ی").replace(/ك/g,"ک").replace(/ة/g,"ه")
+    .replace(/[آأإ]/g,"ا").replace(/ؤ/g,"و").replace(/[\u200c\u200d]/g," ")
     .replace(/[\u064B-\u065F\u0670]/g,"")
     .replace(/^(کوه|قله)\s+/,"")
     .replace(/\s+/g," ").trim().toLowerCase();
@@ -234,6 +270,91 @@ function distanceKm(a,b){
   return 2*R*Math.asin(Math.sqrt(h));
 }
 
+const aliasGroups = [
+  ["زاخه","زاغه","زاخا","زاخ","zaxa","zakha","zagheh"],
+  ["بابوس","بابس","babus","babas"],
+  ["اربابا","آربابا","آرببا","ارببا","ئاربه‌با","اردبه‌با","arbaba","arbeba"],
+  ["دوگه","دوگا","دوگ","شاخ دوگا","doge","duga","dog"]
+];
+function nameVariants(mountain){
+  const q = normalize(mountain);
+  const group = aliasGroups.find(g => g.some(x => normalize(x) === q));
+  return group ? [...new Set([mountain, ...group])] : [mountain];
+}
+const localPeaks = [
+  {id:"local-zakhe", name:"زاخه", aliases:["زاخه","زاغه","زاخا","zaxa"], city:"بانه کردستان", lat:35.9891, lon:46.0720, elev:2738, type:"peak", klass:"natural", address:"بانه، کردستان", source:"پایگاه محلی MeHike؛ مختصات قلهٔ کوه زاغه در GeoNames", elevSource:"GeoNames", note:"در منابع محلی ارتفاع‌های ۲۷۲۵ تا ۲۷۴۰ متر هم دیده می‌شود؛ اگر ارتفاع تابلوی قله را می‌دانی، بعد از انتخاب اصلاحش کن."},
+  {id:"local-babos", name:"بابوس", aliases:["بابوس","بابس","babus","babas"], city:"بانه کردستان", lat:35.9824, lon:45.9597, elev:2322, type:"peak", klass:"natural", address:"شرق بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames؛ تابلوی قله ۲۳۲۰ متر", note:""},
+  {id:"local-arbaba", name:"اربابا (آربابا)", aliases:["اربابا","آربابا","آرببا","ارببا","ئاربه‌با","arbaba"], city:"بانه کردستان", lat:35.9661, lon:45.8882, elev:2220, type:"peak", klass:"natural", address:"جنوب بانه، کردستان", source:"پایگاه محلی MeHike؛ مختصات GeoNames", elevSource:"منابع محلی بانه", note:"مختصات نقطهٔ ثبت‌شدهٔ کوه است و ممکن است چند صد متر با بلندترین نقطه فاصله داشته باشد؛ ارتفاع مبنا ۲۲۲۰ متر گرفته شده است."},
+  {id:"local-doge", name:"دوگه", aliases:["دوگه","دوگا","دوگ","شاخ دوگا","doge","duga"], city:"بانه کردستان", lat:35.9233, lon:46.0008, elev:2289, type:"peak", klass:"natural", address:"بانه، کردستان", source:"پایگاه محلی MeHike؛ مختصات شاخ دوگا در GeoNames", elevSource:"تابلوی قلهٔ دوگه", note:"GeoNames برای شاخ دوگا ارتفاع ۲۱۷۴ متر ثبت کرده، اما تابلوی قله ۲۲۸۹ متر است؛ ارتفاع تابلو مبنا قرار گرفت و مختصات تقریبی است."}
+,
+  {id:"local-baneh-0", name:"کلکه‌جار", aliases:["کلکه‌جار", "کلکه جار", "کلکجار", "kalakajar"], city:"بانه کردستان", lat:35.90243, lon:46.11767, elev:2820, type:"peak", klass:"natural", address:"ننور، نزدیک هفتاش، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"ترک GPS کوهنوردان ۲۸۲۵ تا ۲۸۴۰ متر ثبت کرده؛ عدد ۲۸۲۰ تقریبی است."},
+  {id:"local-baneh-1", name:"دیزه بدر", aliases:["دیزه بدر", "jabal dayzah badar"], city:"بانه کردستان", lat:35.86505, lon:46.08467, elev:2780, type:"peak", klass:"natural", address:"ننور، نزدیک برویش‌کانی، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"نام فارسی از صورت لاتین برگردانده شده و در منبع فارسی تأیید نشد."},
+  {id:"local-baneh-2", name:"حجره فقیران", aliases:["حجره فقیران", "حجره فقیره"], city:"بانه کردستان", lat:35.8592, lon:46.0797, elev:2760, type:"peak", klass:"natural", address:"شرق ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"ارتفاع از گره قله در OpenStreetMap است."},
+  {id:"local-baneh-3", name:"دروازه", aliases:["دروازه", "darvazeh"], city:"بانه کردستان", lat:35.896, lon:46.0678, elev:2673, type:"peak", klass:"natural", address:"ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"تابلوی قله در عکس محلی ۲۶۴۸ متر است."},
+  {id:"local-baneh-4", name:"درینه", aliases:["درینه", "darineh"], city:"بانه کردستان", lat:35.98889, lon:46.07056, elev:2611, type:"peak", klass:"natural", address:"شرق بانه، ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-5", name:"بیان", aliases:["بیان", "bayan"], city:"بانه کردستان", lat:36.0877, lon:45.9348, elev:2521, type:"peak", klass:"natural", address:"نزدیک وزنه و گردنه خان، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"نزدیک مرز شهرستان؛ با احتیاط بررسی شود."},
+  {id:"local-baneh-6", name:"برد سور", aliases:["برد سور", "بردسور", "bard sur"], city:"بانه کردستان", lat:35.8742, lon:46.0218, elev:2472, type:"peak", klass:"natural", address:"ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-7", name:"کله‌گم", aliases:["کله‌گم", "کله گم"], city:"بانه کردستان", lat:35.83635, lon:46.02388, elev:2460, type:"peak", klass:"natural", address:"ننور، نزدیک سرتازین، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-8", name:"کانی طلا", aliases:["کانی طلا"], city:"بانه کردستان", lat:35.8942, lon:46.0367, elev:2450, type:"peak", klass:"natural", address:"ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"منبع دیگر حدود ۲۵۸۰ متر گفته؛ اختلاف زیاد است."},
+  {id:"local-baneh-9", name:"کانی پری", aliases:["کانی پری", "کانی پرا"], city:"بانه کردستان", lat:36.004, lon:46.0943, elev:2422, type:"peak", klass:"natural", address:"نزدیک زاخه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"منبع دیگر ۲۵۰۵ متر گفته است."},
+  {id:"local-baneh-10", name:"بابلاده", aliases:["بابلاده"], city:"بانه کردستان", lat:35.9646, lon:46.0434, elev:2370, type:"peak", klass:"natural", address:"نزدیک زاخه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-11", name:"برده کل", aliases:["برده کل"], city:"بانه کردستان", lat:36.1093, lon:45.8286, elev:2334, type:"peak", klass:"natural", address:"شمال بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-12", name:"ماهی سرخ", aliases:["ماهی سرخ"], city:"بانه کردستان", lat:35.9721, lon:46.0447, elev:2318, type:"peak", klass:"natural", address:"ننور، نزدیک دوسینه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-13", name:"سورکیو", aliases:["سورکیو", "سورکوه", "سوورکیو", "surkiw"], city:"بانه کردستان", lat:35.8789, lon:45.72102, elev:2250, type:"peak", klass:"natural", address:"مرز بانه و عراق، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"منابع فارسی ۲۲۲۹ متر گفته‌اند."},
+  {id:"local-baneh-14", name:"کانی سیف", aliases:["کانی سیف"], city:"بانه کردستان", lat:35.9226, lon:46.0407, elev:2248, type:"peak", klass:"natural", address:"ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-15", name:"برابر", aliases:["برابر"], city:"بانه کردستان", lat:35.9702, lon:46.0569, elev:2228, type:"peak", klass:"natural", address:"ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-16", name:"دوزین", aliases:["دوزین", "dowzin"], city:"بانه کردستان", lat:36.0268, lon:45.8875, elev:2122, type:"peak", klass:"natural", address:"شمال شهر بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-17", name:"کانی اسبی", aliases:["کانی اسبی"], city:"بانه کردستان", lat:35.9293, lon:46.0421, elev:2122, type:"peak", klass:"natural", address:"ننور، محدوده کانی سیف، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-18", name:"دربند", aliases:["دربند"], city:"بانه کردستان", lat:36.0732, lon:45.8265, elev:2109, type:"peak", klass:"natural", address:"شمال بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-19", name:"نهنی", aliases:["نهنی", "nahni"], city:"بانه کردستان", lat:35.8564, lon:45.9618, elev:2077, type:"peak", klass:"natural", address:"جنوب بانه، ارتفاعات مرزی، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-20", name:"کانی هلزان", aliases:["کانی هلزان"], city:"بانه کردستان", lat:35.9311, lon:45.957, elev:2070, type:"peak", klass:"natural", address:"نمشیر، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-21", name:"سس نی", aliases:["سس نی", "سه س نی", "ses ni"], city:"بانه کردستان", lat:35.9237, lon:45.9648, elev:2050, type:"peak", klass:"natural", address:"جنوب بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-22", name:"زرد", aliases:["زرد"], city:"بانه کردستان", lat:36.0026, lon:45.9272, elev:2045, type:"peak", klass:"natural", address:"شرق شهر بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-23", name:"برده مگ", aliases:["برده مگ"], city:"بانه کردستان", lat:36.0951, lon:45.8686, elev:2038, type:"peak", klass:"natural", address:"شمال بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
+  {id:"local-baneh-24", name:"کوته رش", aliases:["کوته رش", "کوته‌رش", "کتار رش", "kuteh rash"], city:"بانه کردستان", lat:35.8481, lon:46.1425, elev:2700, type:"peak", klass:"natural", address:"مرز بانه و سقز، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست؛ منابع قدیمی ۲۸۴۲ متر گفته‌اند."},
+  {id:"local-baneh-25", name:"وزنه", aliases:["وزنه", "وازنه", "vazneh"], city:"بانه کردستان", lat:36.0743, lon:45.9554, elev:2715, type:"peak", klass:"natural", address:"گردنه خان، مرز بانه و سقز، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست و برای مختصات آن دو نقطه متفاوت گزارش شده است."},
+  {id:"local-baneh-26", name:"پیر بداغ", aliases:["پیر بداغ", "پیربلاغ"], city:"بانه کردستان", lat:36.0619, lon:46.0144, elev:2667, type:"peak", klass:"natural", address:"گردنه خان، مرز بانه و سقز، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-27", name:"گرده‌کوه", aliases:["گرده‌کوه", "گرده کوه"], city:"بانه کردستان", lat:36.0327, lon:46.0547, elev:2643, type:"peak", klass:"natural", address:"مرز احتمالی بانه و سقز، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-28", name:"لیس", aliases:["لیس", "leys"], city:"بانه کردستان", lat:36.139, lon:45.8457, elev:2512, type:"peak", klass:"natural", address:"شمال بانه، سمت سقز و سردشت، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-29", name:"پیر خدر", aliases:["پیر خدر"], city:"بانه کردستان", lat:36.0907, lon:46.0615, elev:2419, type:"peak", klass:"natural", address:"شمال‌شرق بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-30", name:"خان احمد", aliases:["خان احمد"], city:"بانه کردستان", lat:35.9513, lon:46.1155, elev:2308, type:"peak", klass:"natural", address:"شرق ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"مرز شهرستان قطعی نیست."},
+  {id:"local-baneh-31", name:"خاش خاش", aliases:["خاش خاش"], city:"بانه کردستان", lat:35.9803, lon:46.1505, elev:2352, type:"peak", klass:"natural", address:"شرق ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"مرز شهرستان قطعی نیست."},
+  {id:"local-baneh-32", name:"کره سوته", aliases:["کره سوته"], city:"بانه کردستان", lat:36.1532, lon:45.9522, elev:2348, type:"peak", klass:"natural", address:"شمال بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-33", name:"غضب", aliases:["غضب"], city:"بانه کردستان", lat:36.056, lon:46.0466, elev:2330, type:"peak", klass:"natural", address:"مرز بانه و سقز، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-34", name:"چشمه سفید", aliases:["چشمه سفید"], city:"بانه کردستان", lat:36.0807, lon:46.0024, elev:2290, type:"peak", klass:"natural", address:"گردنه خان، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-35", name:"شاخ قلا", aliases:["شاخ قلا"], city:"بانه کردستان", lat:36.1123, lon:45.9938, elev:2231, type:"peak", klass:"natural", address:"شمال بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-36", name:"برده بشکه", aliases:["برده بشکه"], city:"بانه کردستان", lat:36.0838, lon:46.0573, elev:2200, type:"peak", klass:"natural", address:"شمال‌شرق بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."},
+  {id:"local-baneh-37", name:"سنگ زرد", aliases:["سنگ زرد"], city:"بانه کردستان", lat:36.1086, lon:45.7741, elev:2143, type:"peak", klass:"natural", address:"شمال‌غرب بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"مرز سردشت باید بررسی شود."},
+  {id:"local-baneh-38", name:"شهید", aliases:["شهید"], city:"بانه کردستان", lat:36.0998, lon:46.0538, elev:2112, type:"peak", klass:"natural", address:"شمال‌شرق بانه، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"شهرستان قطعی نیست."}
+,
+  {id:"local-clara-0", name:"پرژال", aliases:["پرژال", "پەڕەژاڵ", "perejal"], city:"بانه کردستان", lat:35.8481, lon:46.1425, elev:2714, type:"peak", klass:"natural", address:"مرز ایران و عراق، توده کوته رش، بانه، کردستان", source:"پایگاه محلی MeHike", elevSource:"ترک GPS / منابع محلی", note:"مختصات تقریبی است (۱ تا ۲ کیلومتر خطا)؛ ارتفاع از ترک GPS کوهنوردان."},
+  {id:"local-clara-1", name:"گردنه خان", aliases:["گردنه خان", "گەردەنەی خان", "gardaneh khan"], city:"بانه کردستان", lat:36.0528, lon:45.9689, elev:2034, type:"peak", klass:"natural", address:"جاده بانه به سقز، بانه، کردستان", source:"پایگاه محلی MeHike", elevSource:"ترک GPS / منابع محلی", note:"این گردنه است، نه قله؛ ارتفاع تقریبی ۲۰۱۶ تا ۲۰۳۴ متر."},
+  {id:"local-unloc-0", name:"کونه‌مار", aliases:["کونه‌مار", "کونە مار", "kune mar"], city:"بانه کردستان", lat:null, lon:null, elev:2651, type:"peak", klass:"natural", address:"محدوده یال دروازه", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع تابلوی قله؛ مختصات دقیق هنوز ثبت نشده است."},
+  {id:"local-unloc-1", name:"کانی سپی", aliases:["کانی سپی", "کانی سفید"], city:"بانه کردستان", lat:null, lon:null, elev:2268, type:"peak", klass:"natural", address:"منطقه سیروان/بانه", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع تابلوی قله؛ ممکن است همان چشمه سفید باشد، قطعی نیست."},
+  {id:"local-unloc-2", name:"نظر (هیلانه هه‌ڵۆ)", aliases:["نظر (هیلانه هه‌ڵۆ)", "نەزەر", "هێلانە هەڵۆ", "آشیانه عقاب"], city:"بانه کردستان", lat:null, lon:null, elev:2100, type:"peak", klass:"natural", address:"یال خوری‌آباد تا دوگه", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"مختصات دقیق هنوز ثبت نشده است."},
+  {id:"local-unloc-3", name:"شاخ رش قول‌استر", aliases:["شاخ رش قول‌استر", "شاخەڕەشی قوڵەستێر"], city:"بانه کردستان", lat:null, lon:null, elev:2330, type:"peak", klass:"natural", address:"روستای قول‌استر، ننور", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع منابع محلی؛ ترک GPS عدد پایین‌تری نشان داده و مختصات قطعی نیست."},
+  {id:"local-unloc-4", name:"کونه‌گرگ", aliases:["کونه‌گرگ", "کونە گورگ"], city:"بانه کردستان", lat:null, lon:null, elev:2143, type:"peak", klass:"natural", address:"بانه", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع تابلوی قله؛ مختصات دقیق هنوز ثبت نشده است."},
+  {id:"local-unloc-5", name:"قلا رش", aliases:["قلا رش", "قەڵاڕەش", "رشه قلات"], city:"بانه کردستان", lat:null, lon:null, elev:2370, type:"peak", klass:"natural", address:"نزدیک شهر بانه", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع تابلوی قله؛ مختصات دقیق هنوز ثبت نشده است."},
+  {id:"local-unloc-6", name:"سرتون", aliases:["سرتون", "سەرتوون"], city:"بانه کردستان", lat:null, lon:null, elev:2633, type:"peak", klass:"natural", address:"شمال‌شرق ساوان", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع تابلوی قله؛ مختصات منتشرشده با ارتفاع نمی‌خواند و قطعی نیست."},
+  {id:"local-unloc-7", name:"ممه‌ل خان", aliases:["ممه‌ل خان", "مەمەڵی خان", "محمدعلی خان"], city:"بانه کردستان", lat:null, lon:null, elev:2663, type:"peak", klass:"natural", address:"محدوده گردنه خان", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع ترک GPS؛ مختصات دقیق هنوز ثبت نشده است."},
+  {id:"local-unloc-8", name:"کلیله‌چوت", aliases:["کلیله‌چوت", "کلیلەچەوت"], city:"بانه کردستان", lat:null, lon:null, elev:2588, type:"peak", klass:"natural", address:"محدوده تونل گردنه خان", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع تابلوی قله و ترک GPS؛ مختصات دقیق هنوز ثبت نشده است."},
+  {id:"local-unloc-9", name:"توراسه", aliases:["توراسه", "تەوراسە", "ته‌وراسه"], city:"بانه کردستان", lat:null, lon:null, elev:2510, type:"peak", klass:"natural", address:"گردنه قرج‌دابان", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"فقط یک منبع محلی؛ هنوز تأیید نشده است."},
+  {id:"local-unloc-10", name:"هموند", aliases:["هموند", "هەمەوەند", "همه‌وند"], city:"بانه کردستان", lat:null, lon:null, elev:null, type:"peak", klass:"natural", address:"محدوده صدبر و نژو، شمال بانه", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"وجود قله تأیید شده ولی ارتفاع و مختصات منتشر نشده است."},
+  {id:"local-unloc-11", name:"کونه‌پنیر", aliases:["کونه‌پنیر", "کونە پنیر"], city:"بانه کردستان", lat:null, lon:null, elev:null, type:"peak", klass:"natural", address:"پشت روستای نژو", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"ارتفاع و مختصات منتشر نشده است."},
+  {id:"local-unloc-12", name:"شانشین", aliases:["شانشین", "شاه‌نشین"], city:"بانه کردستان", lat:null, lon:null, elev:null, type:"peak", klass:"natural", address:"نامشخص", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"قله‌ای با این نام در بانه در منابع پیدا نشد؛ شاه‌نشین‌های ثبت‌شده در چهل‌چشمه و سنندج‌اند."},
+  {id:"local-unloc-13", name:"شاخ رش میک", aliases:["شاخ رش میک", "شاخەڕەشی میک"], city:"بانه کردستان", lat:null, lon:null, elev:null, type:"peak", klass:"natural", address:"روستای میک، شهرستان سقز", source:"پایگاه محلی MeHike", elevSource:"تابلوی قله / منابع محلی", note:"روستای میک در شهرستان سقز است و داده‌ای از قله پیدا نشد."}
+];
+function localMatches(mountain, city){
+  const q = normalize(mountain), c = normalize(city);
+  if(["بانه","قله های بانه","قله‌های بانه"].includes(q)){
+    return localPeaks.map(p => ({...p})).sort((a,b)=>b.elev-a.elev);
+  }
+  return localPeaks
+    .filter(p => p.aliases.some(a => normalize(a) === q || (q.length >= 3 && normalize(a).includes(q))))
+    .filter(p => !c || normalize(p.city).includes(c) || c.includes("کردستان") || c.includes("بانه"))
+    .map(p => ({...p}));
+}
+
 async function nominatim(query, limit=10){
   const p = new URLSearchParams({
     q:query, format:"jsonv2", addressdetails:"1", extratags:"1",
@@ -247,7 +368,7 @@ async function nominatim(query, limit=10){
 }
 
 async function overpassPeaks(mountain){
-  const pattern = escapeRegex(normalize(mountain));
+  const pattern = nameVariants(mountain).map(x => escapeRegex(normalize(x))).join("|");
   const query = `
     [out:json][timeout:25];
     area["ISO3166-1"="IR"]["admin_level"="2"]->.ir;
@@ -268,6 +389,7 @@ async function overpassPeaks(mountain){
 }
 
 async function enrichElevations(list){
+  list = list.filter(x => x.lat != null && x.lon != null);
   if(!list.length) return list;
   try{
     const p = new URLSearchParams({
@@ -297,23 +419,31 @@ async function searchPeaks(){
     return;
   }
   $("search").disabled = true;
+  selectedPeak = null; forecast = null; candidates = [];
+  ["selectedPanel","riskPanel","cards","hoursPanel","profilePanel","gearPanel","timeControls"].forEach(id => $(id).hidden = true);
   $("results").innerHTML = "";
   $("status").textContent = "در حال جست‌وجوی قله در OpenStreetMap…";
 
   try{
-    const [nominatimResult, overpassResult, cityResult] = await Promise.allSettled([
-      nominatim(`${mountain} ${city} ایران`.trim(), 12),
+    const variants = nameVariants(mountain).slice(0,4);
+    const settled = await Promise.allSettled([
+      ...variants.map(v => nominatim(`${v} ${city} ایران`.trim(), 12)),
       overpassPeaks(mountain),
       city ? nominatim(`${city} ایران`, 3) : Promise.resolve([])
     ]);
+    const nominatimResults = settled.slice(0, variants.length);
+    const overpassResult = settled[variants.length];
+    const cityResult = settled[variants.length + 1];
 
     const cityPoint = cityResult.status === "fulfilled" && cityResult.value[0]
       ? {lat:Number(cityResult.value[0].lat), lon:Number(cityResult.value[0].lon)}
       : null;
 
-    const found = [];
+    const found = localMatches(mountain, city);
+    for(const nominatimResult of nominatimResults){
     if(nominatimResult.status === "fulfilled"){
       for(const item of nominatimResult.value){
+        if(item.class !== "natural") continue;
         const names = item.namedetails || {};
         const name = names["name:fa"] || names.name || item.name || item.display_name.split(",")[0];
         const ele = parseElevation(item.extratags?.ele);
@@ -326,6 +456,7 @@ async function searchPeaks(){
           source:"Nominatim / OpenStreetMap"
         });
       }
+    }
     }
     if(overpassResult.status === "fulfilled"){
       for(const item of overpassResult.value){
@@ -346,13 +477,13 @@ async function searchPeaks(){
     const queryName = normalize(mountain);
     const unique = new Map();
     for(const item of found){
-      if(!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
+      if(item.lat != null && (!Number.isFinite(item.lat) || !Number.isFinite(item.lon))) continue;
       item.distance = distanceKm(cityPoint,item);
-      let score = 0;
+      let score = item.id.startsWith("local-") ? 80 : 0;
       if(["peak","volcano"].includes(item.type)) score += 60;
       if(item.klass === "natural") score += 20;
       const itemName = normalize(item.name);
-      if(itemName === queryName) score += 45;
+      if(itemName === queryName || nameVariants(mountain).some(v => normalize(v) === itemName)) score += 45;
       else if(itemName.includes(queryName) || queryName.includes(itemName)) score += 25;
       if(item.elev) score += 8;
       if(item.distance != null) score += Math.max(0, 30 - item.distance / 5);
@@ -361,9 +492,15 @@ async function searchPeaks(){
       if(!unique.has(key) || unique.get(key).score < score) unique.set(key,item);
     }
 
-    candidates = [...unique.values()]
-      .sort((a,b)=>b.score-a.score)
-      .slice(0,10);
+    const sorted = [...unique.values()].sort((a,b)=>b.score-a.score);
+    candidates = [];
+    for(const item of sorted){
+      const duplicate = candidates.some(x =>
+        normalize(x.name).split(" ")[0] === normalize(item.name).split(" ")[0] &&
+        distanceKm(x,item) != null && distanceKm(x,item) < 0.6);
+      if(!duplicate) candidates.push(item);
+      if(candidates.length >= (["بانه","قله های بانه"].includes(normalize(mountain)) ? 60 : 10)) break;
+    }
     await enrichElevations(candidates);
     renderCandidates();
 
@@ -393,10 +530,11 @@ function renderCandidates(){
       <div class="meta">
         ${typeText(item)}${item.elev ? ` — ارتفاع ${fa(item.elev)} متر` : " — ارتفاع نامشخص"}
         ${item.distance != null ? ` — حدود ${fa(item.distance)} کیلومتر از شهر/استان واردشده` : ""}
-        <br>مختصات: ${item.lat.toFixed(5)}، ${item.lon.toFixed(5)}
+        <br>${item.lat != null ? `مختصات: ${item.lat.toFixed(5)}، ${item.lon.toFixed(5)}` : "مختصات دقیق هنوز ثبت نشده"}
         ${item.address ? `<br>${item.address}` : ""}
         <br>منبع: ${item.source}${item.elevSource ? `؛ ارتفاع: ${item.elevSource}` : ""}
         ${item.demElev && item.elev && Math.abs(item.demElev-item.elev) > 50 ? `<br>ارتفاع مدل زمینی برای مقایسه: ${fa(item.demElev)} متر` : ""}
+        ${item.note ? `<br>⚠ ${item.note}` : ""}
       </div>
     </button>`).join("");
   document.querySelectorAll(".result").forEach(el=>{
@@ -405,6 +543,10 @@ function renderCandidates(){
 }
 
 async function selectPeak(peak){
+  if(peak.lat == null || peak.lon == null){
+    $("status").textContent = `برای ${peak.name} هنوز مختصات دقیق ثبت نشده؛ تحلیل هوا بدون مختصات انجام نمی‌شود. اگر ترک GPS یا مختصات قله را داری، به Muse بده تا اضافه کند.`;
+    return;
+  }
   if(!peak.elev){
     $("status").textContent = "برای این نتیجه ارتفاع معتبر پیدا نشد؛ نتیجه دیگری را انتخاب کن یا ارتفاع را دستی وارد کن.";
     $("manualName").value = peak.name;
@@ -421,6 +563,8 @@ async function selectPeak(peak){
     `ارتفاع مبنا: ${fa(peak.elev)} متر — مختصات: ${peak.lat.toFixed(5)}، ${peak.lon.toFixed(5)}<br>` +
     `منبع مکان: ${peak.source}؛ منبع ارتفاع: ${peak.elevSource || "دستی"} — ` +
     `<a href="https://www.openstreetmap.org/?mlat=${peak.lat}&mlon=${peak.lon}#map=13/${peak.lat}/${peak.lon}" target="_blank" rel="noreferrer">مشاهده روی نقشه</a>`;
+  $("fixElev").value = peak.elev;
+  $("selectedPanel").scrollIntoView({behavior:"smooth", block:"start"});
   await fetchForecast();
 }
 
@@ -612,6 +756,68 @@ async function loadProfile(){
   }
 }
 
+$("fixElevBtn").onclick = async () => {
+  const elev = parseElevation($("fixElev").value);
+  if(!selectedPeak || !elev){ $("status").textContent = "ارتفاع اصلاح‌شده را به متر وارد کن."; return; }
+  selectedPeak = {...selectedPeak, elev:Math.round(elev), elevSource:"اصلاح دستی کاربر"};
+  renderCandidates();
+  $("selectedMeta").innerHTML =
+    `ارتفاع مبنا: ${fa(selectedPeak.elev)} متر — مختصات: ${selectedPeak.lat.toFixed(5)}، ${selectedPeak.lon.toFixed(5)}<br>` +
+    `منبع مکان: ${selectedPeak.source}؛ منبع ارتفاع: اصلاح دستی کاربر`;
+  await fetchForecast();
+};
+
+const termData = [
+  ["قله","بلندترین نقطه یک کوه. تحلیل هواشناسی MeHike برای همین نقطه و ارتفاعش انجام می‌شود.",
+   '<path d="M10 80 L70 18 L96 48 L118 28 L170 80Z" fill="#173453" stroke="#4fd1c5" stroke-width="3"/><circle cx="70" cy="18" r="5" fill="#ffb454"/>'],
+  ["یال","خط برجسته و کشیده‌ای که از قله به پایین می‌آید و دو دامنه را از هم جدا می‌کند. مسیر صعود معمولاً روی یال امن‌تر از دهلیز است.",
+   '<path d="M10 80 L80 20 L170 80Z" fill="#173453" stroke="#4fd1c5" stroke-width="3"/><path d="M80 20 L58 80" stroke="#ffb454" stroke-width="4"/>'],
+  ["دهلیز","شکاف باریک و شیب‌دار بین دو یال که آب، برف و سنگ از آن پایین می‌آید. در زمستان خطر بهمن و ریزش سنگ در دهلیز بیشتر است.",
+   '<path d="M10 80 L55 20 L85 62 L115 20 L170 80Z" fill="#173453" stroke="#4fd1c5" stroke-width="3"/><path d="M85 62 L85 80" stroke="#ff6b6b" stroke-width="4" stroke-dasharray="5 4"/>'],
+  ["گردنه","پایین‌ترین نقطه روی خط‌الرأس بین دو قله؛ گذرگاهی که از یک دره به دره دیگر می‌رود، مثل گردنه خان بانه.",
+   '<path d="M8 82 L55 22 L90 58 L125 22 L172 82Z" fill="#173453" stroke="#4fd1c5" stroke-width="3"/><circle cx="90" cy="58" r="5" fill="#ffb454"/>'],
+  ["خط‌الرأس","خط پیوسته بلندترین نقاط یک رشته‌کوه که قله‌ها و گردنه‌ها را به هم وصل می‌کند و مرز دو حوضه آبریز است.",
+   '<path d="M8 82 L45 30 L75 55 L105 24 L135 50 L172 82Z" fill="#173453" stroke="#4fd1c5" stroke-width="3"/><path d="M45 30 L75 55 L105 24 L135 50" stroke="#ffb454" stroke-width="4" fill="none"/>'],
+  ["دامنه و شیب","سطح شیب‌دار کنار کوه. جهت دامنه (شمالی یا جنوبی) روی ماندگاری برف و دما اثر زیادی دارد؛ دامنه شمالی سردتر و برف‌گیرتر است.",
+   '<path d="M10 82 L90 16 L170 82Z" fill="#173453" stroke="#4fd1c5" stroke-width="3"/><path d="M90 16 L170 82" stroke="#ffb454" stroke-width="4"/><text x="118" y="40" fill="#cfe9ff" font-size="13">شیب</text>'],
+  ["دره","فرورفتگی کشیده بین دو رشته‌کوه که معمولاً رودخانه از آن می‌گذرد. باد و مه در دره با قله فرق دارد.",
+   '<path d="M8 20 L70 78 L110 78 L172 20 L172 86 L8 86Z" fill="#173453" stroke="#4fd1c5" stroke-width="3"/><path d="M90 78 q6 5 0 8" stroke="#38b6ff" stroke-width="4" fill="none"/>'],
+  ["نقاب برفی","توده برفی که باد روی لبه یال و قله می‌سازد و مثل سایبان از لبه جلو زده است. روی آن راه نرو؛ ممکن است بشکند و سقوط کنی.",
+   '<path d="M10 84 L95 24 L150 84Z" fill="#173453" stroke="#4fd1c5" stroke-width="3"/><path d="M95 24 q34 -8 40 8 q-22 4 -40 -2Z" fill="#eaf6ff"/>']
+];
+function renderTerms(){
+  $("terms").innerHTML = termData.map(([t,d,svg])=>`
+    <div class="term">
+      <svg viewBox="0 0 180 92" aria-hidden="true">${svg}</svg>
+      <h3>${t}</h3><p>${d}</p>
+    </div>`).join("");
+}
+function renderCityPeaks(){
+  const list = [...localPeaks].sort((a,b)=>(b.elev||0)-(a.elev||0));
+  $("cityPeaks").innerHTML = list.map((item,i)=>`
+    <button class="result" type="button" data-city-index="${i}">
+      <strong>${item.name}</strong>
+      <div class="meta">ارتفاع ${fa(item.elev)} متر — ${item.address || ""}<br>${item.lat != null ? `مختصات: ${item.lat.toFixed(5)}، ${item.lon.toFixed(5)}` : "مختصات دقیق هنوز ثبت نشده"}${item.note ? `<br>⚠ ${item.note}` : ""}</div>
+    </button>`).join("");
+  document.querySelectorAll("[data-city-index]").forEach(el=>{
+    el.onclick = () => {
+      candidates = list;
+      selectPeak(list[Number(el.dataset.cityIndex)]);
+    };
+  });
+}
+$("cityBtn").onclick = () => {
+  $("cityPanel").hidden = !$("cityPanel").hidden;
+  if(!$("cityPanel").hidden){ renderCityPeaks(); $("cityPanel").scrollIntoView({behavior:"smooth"}); }
+};
+$("infoBtn").onclick = () => {
+  $("infoPanel").hidden = !$("infoPanel").hidden;
+  if(!$("infoPanel").hidden) $("infoPanel").scrollIntoView({behavior:"smooth"});
+};
+$("termsBtn").onclick = () => {
+  $("terms").hidden = !$("terms").hidden;
+  if(!$("terms").hidden) renderTerms();
+};
 $("search").onclick = searchPeaks;
 [$("mountain"),$("city")].forEach(input=>{
   input.addEventListener("keydown",e=>{ if(e.key==="Enter") searchPeaks(); });
