@@ -90,7 +90,7 @@
         <div class="sub">هواشناسی کوهستان‌های ایران بر اساس ارتفاع قله</div>
       </div>
     </div>
-    <div class="badge">نسخه 0.5.1</div>
+    <div class="badge">نسخه 0.5.2</div>
   </header>
 
   <img class="hero" src="hero.svg" alt="تصویر کوهستان">
@@ -263,7 +263,7 @@ function parseElevation(value){
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 function distanceKm(a,b){
-  if(!a || !b) return null;
+  if(!a || !b || a.lat == null || b.lat == null || a.lon == null || b.lon == null) return null;
   const R=6371, rad=x=>x*Math.PI/180;
   const dLat=rad(b.lat-a.lat), dLon=rad(b.lon-a.lon);
   const h=Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
