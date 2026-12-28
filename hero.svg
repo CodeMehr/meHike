@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-label="Mountain landscape">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123a5c"/>
+      <stop offset=".62" stop-color="#1d6f9f"/>
+      <stop offset="1" stop-color="#9fd8f2"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fb6d9"/>
+      <stop offset="1" stop-color="#3d7196"/>
+    </linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d4a6b"/>
+      <stop offset="1" stop-color="#0b1622"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="420" fill="url(#sky)"/>
+  <circle cx="1010" cy="82" r="44" fill="#ffca57"/>
+  <circle cx="1010" cy="82" r="72" fill="#ffca57" opacity=".18"/>
+  <path d="M0 330 L150 190 L260 285 L390 120 L540 300 L660 175 L800 310 L930 145 L1080 300 L1200 220 L1200 420 L0 420 Z" fill="url(#far)" opacity=".82"/>
+  <path d="M390 120 L438 178 L390 205 L346 176 Z M930 145 L976 200 L930 226 L888 198 Z" fill="#f2f7fb" opacity=".92"/>
+  <path d="M0 420 L120 300 L250 375 L420 220 L575 385 L730 255 L900 390 L1040 285 L1200 375 L1200 420 Z" fill="url(#near)"/>
+  <path d="M420 220 L468 272 L420 298 L376 270 Z" fill="#f2f7fb"/>
+  <path d="M80 405 C230 350 350 392 500 340 C650 288 760 350 920 315 C1030 292 1120 330 1200 370" fill="none" stroke="#42d392" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/>
+  <g fill="#dff4ff" opacity=".9">
+    <circle cx="150" cy="70" r="3"/><circle cx="260" cy="105" r="2.5"/><circle cx="520" cy="58" r="3"/>
+    <circle cx="690" cy="92" r="2.5"/><circle cx="840" cy="55" r="3"/><circle cx="1120" cy="150" r="2.5"/>
+  </g>
+</svg>
