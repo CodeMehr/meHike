@@ -2,3 +2,5 @@ name = "mehike-bot"
 main = "worker.js"
 compatibility_date = "2026-12-29"
 workers_dev = true
+
+# MeHike Telegram bot worker
