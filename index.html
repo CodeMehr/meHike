@@ -110,6 +110,13 @@
     .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
     .stat{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
     .stat .v{font-size:26px;font-weight:900;color:var(--accent2)}
+    .avatar-btn{width:auto;border-radius:999px;padding:8px 14px;font-size:15px}
+    .profile-head{display:flex;gap:16px;align-items:center}
+    .profile-head .ava{font-size:52px;width:86px;height:86px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,180,84,.3),rgba(79,209,197,.25));border:2px solid var(--accent2);border-radius:999px}
+    .ava-pick{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+    .ava-pick button{width:52px;height:52px;font-size:26px;border-radius:999px;background:#17344d;border:2px solid var(--line)}
+    .ava-pick button.sel{border-color:var(--accent2);background:rgba(255,180,84,.25)}
+    .form-grid{display:grid;gap:12px;margin-top:12px}
     .compare{margin-top:10px;background:rgba(79,209,197,.1);border:1px solid rgba(79,209,197,.35);border-radius:12px;padding:10px 12px;line-height:1.9;font-size:14px}
     [hidden]{display:none!important}
     @media(max-width:760px){
@@ -131,7 +138,10 @@
         <div class="sub">هواشناسی کوهستان‌های ایران بر اساس ارتفاع قله</div>
       </div>
     </div>
-    <div class="badge">نسخه 0.7</div>
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+      <div class="badge">نسخه 0.8</div>
+      <button class="secondary avatar-btn" id="profileBtn" type="button">👤 پروفایل</button>
+    </div>
   </header>
 
   <img class="hero" id="heroImg" src="hero.svg" alt="تصویر کوهستان">
@@ -178,6 +188,10 @@
     </div>
     <button id="climbAdd" type="button" style="margin-top:12px">➕ ثبت قله صعودشده</button>
     <div id="climbList"></div>
+  </section>
+
+  <section class="panel" id="profilePanel" hidden>
+    <div id="profileContent"></div>
   </section>
 
   <section class="panel" id="searchPanel">
@@ -1011,9 +1025,17 @@ $("locateBtn").onclick=()=>{
 };
 
 // ---------- دفتر صعود ----------
-const JOURNAL_KEY="mehike-journal";
-function loadJournal(){ try{ return JSON.parse(localStorage.getItem(JOURNAL_KEY))||[]; }catch{ return []; } }
-function saveJournal(list){ localStorage.setItem(JOURNAL_KEY,JSON.stringify(list)); }
+function dataKey(){ const pr=loadProfile(); return "mehike-data-"+(pr&&isLoggedIn()?pr.username:"guest"); }
+function loadData(){
+  try{ const d=JSON.parse(localStorage.getItem(dataKey())); if(d) return {journal:d.journal||[],climbed:d.climbed||[]}; }catch{}
+  if(dataKey()==="mehike-data-guest"){
+    try{ return {journal:JSON.parse(localStorage.getItem("mehike-journal"))||[],climbed:JSON.parse(localStorage.getItem("mehike-climbed"))||[]}; }catch{}
+  }
+  return {journal:[],climbed:[]};
+}
+function saveData(d){ localStorage.setItem(dataKey(),JSON.stringify(d)); }
+function loadJournal(){ return loadData().journal; }
+function saveJournal(list){ const d=loadData(); d.journal=list; saveData(d); }
 $("saveForecastBtn").onclick=()=>{
   if(!forecast||!selectedPeak){ $("status").textContent="اول یک قله انتخاب کن تا پیش‌بینی‌اش ذخیره شود."; return; }
   const i=selectedIndex(), r=risk(i);
@@ -1066,20 +1088,22 @@ const VIEWS={
   home:["heroImg","searchPanel","warning"],
   analysis:["backBtn","selectedPanel","riskPanel","cards","hoursPanel","profilePanel","gearPanel"],
   peaks:["cityPanel"], map:["mapPanel"], journal:["journalPanel"],
-  climbed:["climbedPanel"], info:["infoPanel"]
+  climbed:["climbedPanel"], info:["infoPanel"], profile:["profilePanel"]
 };
 let currentView="home";
 function showView(name){
+  if((name==="journal"||name==="climbed") && loadProfile() && !isLoggedIn()) name="profile";
   currentView=name;
   const all=[...new Set(Object.values(VIEWS).flat())];
   all.forEach(id=>{ const el=$(id); if(el) el.classList.toggle("view-hidden",!VIEWS[name].includes(id)); });
-  ["cityPanel","mapPanel","journalPanel","climbedPanel","infoPanel"].forEach(id=>{ $(id).hidden = !VIEWS[name].includes(id); });
+  ["cityPanel","mapPanel","journalPanel","climbedPanel","infoPanel","profilePanel"].forEach(id=>{ $(id).hidden = !VIEWS[name].includes(id); });
   document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
   window.scrollTo({top:0,behavior:"smooth"});
   if(name==="map") initMap();
   if(name==="peaks") renderCityPeaks();
   if(name==="journal") renderJournal();
   if(name==="climbed") renderClimbed();
+  if(name==="profile") renderProfile();
 }
 document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
 $("backBtn").onclick=()=>showView("home");
@@ -1136,9 +1160,8 @@ function drawHourlyCharts(){
 }
 
 // ---------- قله‌های صعودشده ----------
-const CLIMBED_KEY="mehike-climbed";
-function loadClimbed(){ try{ return JSON.parse(localStorage.getItem(CLIMBED_KEY))||[]; }catch{ return []; } }
-function saveClimbed(l){ localStorage.setItem(CLIMBED_KEY,JSON.stringify(l)); }
+function loadClimbed(){ return loadData().climbed; }
+function saveClimbed(l){ const d=loadData(); d.climbed=l; saveData(d); }
 let climbInfinity=false;
 $("climbInf").onclick=()=>{
   climbInfinity=!climbInfinity;
@@ -1190,6 +1213,119 @@ function renderClimbed(){
     :'<p class="small">هنوز قله‌ای ثبت نشده. اولین صعودت را بالا ثبت کن 🏆</p>';
 }
 showView("home");
+
+// ---------- پروفایل محلی ----------
+const PROFILE_KEY="mehike-profile";
+function loadProfile(){ try{ return JSON.parse(localStorage.getItem(PROFILE_KEY)); }catch{ return null; } }
+function isLoggedIn(){ return sessionStorage.getItem("mehike-session")==="1"; }
+async function hashPass(pass,salt){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pass));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+let pickedAvatar="🧗‍♀️";
+function updateProfileBtn(){
+  const pr=loadProfile();
+  $("profileBtn").textContent = pr&&isLoggedIn() ? `${pr.avatar} ${pr.name}` : "👤 پروفایل";
+}
+$("profileBtn").onclick=()=>showView("profile");
+function renderProfile(){
+  const pr=loadProfile(), box=$("profileContent");
+  if(!pr){
+    box.innerHTML=`
+      <h2 style="margin-top:0">👤 ساخت پروفایل شخصی</h2>
+      <p class="small">پروفایل روی همین گوشی ذخیره می‌شود. دفتر صعود و قله‌های صعودشده زیر نام تو ثبت می‌شوند و با رمز قفل می‌شوند.</p>
+      <label>آواتار</label>
+      <div class="ava-pick">${["🧗‍♀️","🏔️","🦅","🌙","⭐","🐐","🌲","❄️"].map(a=>`<button type="button" class="${a===pickedAvatar?"sel":""}" onclick="pickAvatar('${a}')">${a}</button>`).join("")}</div>
+      <div class="form-grid">
+        <div><label>نام نمایشی</label><input id="pfName" placeholder="مثلاً Clara"></div>
+        <div><label>نام کاربری (انگلیسی)</label><input id="pfUser" placeholder="clara" autocomplete="username"></div>
+        <div><label>شهر</label><input id="pfCity" placeholder="بانه"></div>
+        <div><label>رمز عبور</label><input id="pfPass" type="password" autocomplete="new-password"></div>
+        <div><label>تکرار رمز</label><input id="pfPass2" type="password" autocomplete="new-password"></div>
+      </div>
+      <p class="small" id="pfMsg"></p>
+      <button type="button" onclick="createProfile()">✅ ساخت پروفایل و ورود</button>`;
+    return;
+  }
+  if(!isLoggedIn()){
+    box.innerHTML=`
+      <div class="profile-head"><div class="ava">${pr.avatar}</div>
+      <div><h2 style="margin:0">${pr.name}</h2><div class="small">@${pr.username}${pr.city?" · 📍 "+pr.city:""}</div></div></div>
+      <p class="small" style="margin-top:14px">🔒 برای دیدن دفتر صعود و قله‌های صعودشده وارد شو.</p>
+      <div class="form-grid">
+        <div><label>نام کاربری</label><input id="liUser" value="${pr.username}" autocomplete="username"></div>
+        <div><label>رمز عبور</label><input id="liPass" type="password" autocomplete="current-password"></div>
+      </div>
+      <p class="small" id="pfMsg"></p>
+      <button type="button" onclick="loginProfile()">🔓 ورود</button>`;
+    return;
+  }
+  const d=loadData();
+  const total=d.climbed.reduce((s,x)=>s+(x.count==="inf"?0:x.count),0);
+  box.innerHTML=`
+    <div class="profile-head"><div class="ava">${pr.avatar}</div>
+    <div><h2 style="margin:0">${pr.name}</h2><div class="small">@${pr.username}${pr.city?" · 📍 "+pr.city:""}<br>عضو از ${new Date(pr.createdAt).toLocaleDateString("fa-IR")}</div></div></div>
+    <div class="stats">
+      <div class="stat"><div class="v">${fa(d.climbed.length)}</div><div class="small">🏔️ قله صعودشده</div></div>
+      <div class="stat"><div class="v">${fa(total)}</div><div class="small">🧗 مجموع صعود</div></div>
+      <div class="stat"><div class="v">${fa(d.journal.length)}</div><div class="small">📒 ثبت دفتر صعود</div></div>
+    </div>
+    <div class="form-grid">
+      <button type="button" onclick="showView('journal')">📒 دفتر صعود من</button>
+      <button type="button" onclick="showView('climbed')">🏆 قله‌های صعودشده من</button>
+      <button class="secondary" type="button" onclick="exportBackup()">⬇️ دانلود پشتیبان اطلاعات</button>
+      <div><label>بازیابی از فایل پشتیبان</label><input id="importFile" type="file" accept="application/json" onchange="importBackup(event)"></div>
+      <button class="secondary" type="button" onclick="logoutProfile()">🚪 خروج از پروفایل</button>
+    </div>
+    <p class="small" id="pfMsg"></p>`;
+}
+function pickAvatar(a){ pickedAvatar=a; renderProfile(); }
+async function createProfile(){
+  const name=$("pfName").value.trim(), user=$("pfUser").value.trim().toLowerCase(),
+        city=$("pfCity").value.trim(), pass=$("pfPass").value, pass2=$("pfPass2").value;
+  const msg=t=>$("pfMsg").textContent=t;
+  if(!name||!user) return msg("نام و نام کاربری را وارد کن.");
+  if(!/^[a-z0-9_.-]+$/.test(user)) return msg("نام کاربری فقط حروف انگلیسی، عدد و _ . - باشد.");
+  if(pass.length<4) return msg("رمز حداقل ۴ حرف باشد.");
+  if(pass!==pass2) return msg("رمز و تکرارش یکی نیستند.");
+  const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const guest=loadData();
+  localStorage.setItem(PROFILE_KEY,JSON.stringify({name,username:user,city,avatar:pickedAvatar,salt,hash:await hashPass(pass,salt),createdAt:new Date().toISOString()}));
+  sessionStorage.setItem("mehike-session","1");
+  saveData(guest);
+  updateProfileBtn(); renderProfile();
+}
+async function loginProfile(){
+  const pr=loadProfile();
+  const user=$("liUser").value.trim().toLowerCase(), pass=$("liPass").value;
+  if(user!==pr.username || await hashPass(pass,pr.salt)!==pr.hash){
+    $("pfMsg").textContent="نام کاربری یا رمز اشتباه است."; return;
+  }
+  sessionStorage.setItem("mehike-session","1");
+  updateProfileBtn(); renderProfile();
+}
+function logoutProfile(){
+  sessionStorage.removeItem("mehike-session");
+  updateProfileBtn(); renderProfile();
+}
+function exportBackup(){
+  const blob=new Blob([JSON.stringify({profile:loadProfile(),data:loadData(),exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="mehike-backup.json"; a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importBackup(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  f.text().then(t=>{
+    try{
+      const j=JSON.parse(t);
+      if(j.data) saveData({journal:j.data.journal||[],climbed:j.data.climbed||[]});
+      $("pfMsg").textContent="✅ اطلاعات بازیابی شد.";
+      renderProfile();
+    }catch{ $("pfMsg").textContent="فایل پشتیبان خوانده نشد."; }
+  });
+}
+updateProfileBtn();
 
 </script>
 </body>
