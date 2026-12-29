@@ -1020,7 +1020,7 @@ const peaks = [
 // Env: BOT_TOKEN (required), WEBHOOK_SECRET (optional but recommended).
 // Weather data: Open-Meteo forecast API. Peak data: src/peaks.js (from MeHike PWA).
 
-export const PAGE_SIZE = 10;
+const PAGE_SIZE = 10;
 
 const HOURLY_VARS = [
   "temperature_2m", "apparent_temperature", "relative_humidity_2m",
@@ -1031,16 +1031,16 @@ const HOURLY_VARS = [
 ];
 
 // ---------- helpers ----------
-export const fa = (n, digits = 0) =>
+const fa = (n, digits = 0) =>
   n == null || Number.isNaN(Number(n))
     ? "—"
     : Number(n).toLocaleString("fa-IR", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
-export const esc = (s) =>
+const esc = (s) =>
   String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** نرمال‌سازی نام فارسی/کُردی برای جست‌وجو: آ→ا، ي/ك عربی، ZWNJ، حروف کُردی سورانی و... */
-export function normalize(text = "") {
+function normalize(text = "") {
   return String(text)
     .replace(/[يىئێ]/g, "ی")
     .replace(/ك/g, "ک")
@@ -1058,12 +1058,12 @@ export function normalize(text = "") {
     .toLowerCase();
 }
 
-export function sortedPeaks() {
+function sortedPeaks() {
   return [...peaks].sort((a, b) => (b.elev ?? -1) - (a.elev ?? -1));
 }
 
 /** جست‌وجو: تطابق دقیق نام/نام مستعار در اولویت است؛ وگرنه تطابق بخشی. */
-export function searchPeaks(query) {
+function searchPeaks(query) {
   const q = normalize(query);
   if (!q) return [];
   const names = (p) => [p.name, ...(p.aliases || [])].map(normalize);
@@ -1085,7 +1085,7 @@ function editDistance(a, b) {
 }
 
 /** پیشنهاد نزدیک‌ترین نام‌ها وقتی چیزی پیدا نشد. */
-export function suggestions(query, limit = 5) {
+function suggestions(query, limit = 5) {
   const q = normalize(query);
   return peaks
     .map((p) => ({ p, d: Math.min(...[p.name, ...(p.aliases || [])].map((n) => editDistance(q, normalize(n)))) }))
@@ -1095,19 +1095,19 @@ export function suggestions(query, limit = 5) {
     .map((x) => x.p);
 }
 
-export function compass(deg) {
+function compass(deg) {
   if (deg == null || Number.isNaN(Number(deg))) return "—";
   const dirs = ["شمال", "شمال‌شرقی", "شرق", "جنوب‌شرقی", "جنوب", "جنوب‌غربی", "غرب", "شمال‌غربی"];
   return dirs[Math.round(Number(deg) / 45) % 8];
 }
 
-export function weatherText(code) {
+function weatherText(code) {
   const map = { 0: "آسمان صاف", 1: "عمدتاً صاف", 2: "نیمه‌ابری", 3: "ابری", 45: "مه", 48: "مه یخ‌زده", 51: "نم‌نم باران", 53: "نم‌نم باران", 55: "نم‌نم شدید", 56: "نم‌نم یخ‌زده", 57: "نم‌نم یخ‌زده", 61: "باران خفیف", 63: "باران", 65: "باران شدید", 66: "باران یخ‌زده", 67: "باران یخ‌زده شدید", 71: "برف خفیف", 73: "برف", 75: "برف شدید", 77: "دانه برف", 80: "رگبار خفیف", 81: "رگبار", 82: "رگبار شدید", 85: "رگبار برف", 86: "رگبار برف شدید", 95: "رعدوبرق", 96: "رعدوبرق و تگرگ", 97: "رعدوبرق شدید", 99: "رعدوبرق و تگرگ شدید" };
   return map[code] || "نامشخص";
 }
 
 /** سطح هشدار رعدوبرق از کد وضعیت هوا و CAPE — بدون درصد ساختگی (مثل اپ MeHike). */
-export function thunderLevel(code, cape) {
+function thunderLevel(code, cape) {
   if ([95, 96, 97, 99].includes(code)) return "⚠️ هشدار بالا (مدل رعدوبرق نشان می‌دهد)";
   if (cape >= 1000) return "ناپایداری بالا";
   if (cape >= 500) return "ناپایداری متوسط";
@@ -1115,7 +1115,7 @@ export function thunderLevel(code, cape) {
 }
 
 /** شاخص خطر شفاف، با همان آستانه‌های اپ MeHike. h = مقادیر یک ساعت. */
-export function risk(h) {
+function risk(h) {
   let score = 0;
   const reasons = [];
   const { gust, feels, vis, prob, snow, precip, code, cape } = h;
@@ -1150,7 +1150,7 @@ export function risk(h) {
 }
 
 /** پیشنهاد کوتاه تجهیزات بر اساس شرایط ساعت جاری. */
-export function gearSuggestions(h, peak) {
+function gearSuggestions(h, peak) {
   const items = ["🔦 چراغ پیشانی و باتری اضافه", "🗺️ نقشه/ترک آفلاین + پاوربانک", "💧 آب کافی و خوراکی پرانرژی اضافه"];
   if (h.feels <= 10) items.push("🧥 لایهٔ پایهٔ گرم + لایهٔ میانی + کاپشن پر/الیاف");
   if (h.feels <= -5) items.push("🧤 دستکش دولایه و دستکش اضافهٔ خشک، کلاه گرم و بالاکلاوا 🧣", "🧦 جوراب پشمی اضافه");
@@ -1166,12 +1166,12 @@ export function gearSuggestions(h, peak) {
 }
 
 // ---------- Open-Meteo ----------
-export function forecastUrl(peak) {
+function forecastUrl(peak) {
   const p = new URLSearchParams({
     latitude: String(peak.lat),
     longitude: String(peak.lon),
     hourly: HOURLY_VARS.join(","),
-    forecast_days: "3",
+    forecast_days: "7",
     timezone: "Asia/Tehran",
     wind_speed_unit: "kmh",
   });
@@ -1180,13 +1180,22 @@ export function forecastUrl(peak) {
 }
 
 /** ساعت جاری به وقت تهران به صورت "YYYY-MM-DDTHH" برای پیدا کردن شاخص در دادهٔ ساعتی. */
-export function tehranHourKey(now = new Date()) {
+function tehranHourKey(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
   }).formatToParts(now);
   const get = (t) => parts.find((x) => x.type === t)?.value;
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}`;
 }
+
+/** تاریخ تهران + offset روز، به صورت YYYY-MM-DD و برچسب فارسی (روز هفته + تاریخ شمسی). */
+function tehranDate(offset = 0, now = new Date()) {
+  const base = new Date(now.getTime() + offset * 86400000);
+  const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(base);
+  const label = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", weekday: "long", day: "numeric", month: "long" }).format(base);
+  return { iso, label };
+}
+const DAY_WORDS = { "امروز": 0, "فردا": 1, "پس فردا": 2, "پسفردا": 2 };
 
 const num = (v) => (v == null || Number.isNaN(Number(v)) ? null : Number(v));
 const agg = (arr, fn) => {
@@ -1199,12 +1208,28 @@ const sum = (arr) => {
 };
 
 /** ساخت متن تحلیل هوا از پاسخ Open-Meteo. هیچ عددی ساخته نمی‌شود؛ مقدار گمشده «—» است. */
-export function formatAnalysis(peak, forecast, now = new Date()) {
+function formatAnalysis(peak, forecast, now = new Date(), dayOffset = 0) {
   const h = forecast?.hourly;
   if (!h?.time?.length) throw new Error("دادهٔ ساعتی پیش‌بینی خالی است");
-  const key = tehranHourKey(now);
-  let i = h.time.findIndex((t) => t.slice(0, 13) >= key);
-  if (i === -1) i = h.time.length - 1;
+  const target = tehranDate(dayOffset, now);
+  const dayIdxAll = h.time.map((t, idx) => (t.startsWith(target.iso) ? idx : -1)).filter((x) => x >= 0);
+  if (!dayIdxAll.length) throw new Error("برای روز انتخاب‌شده داده‌ای در پیش‌بینی نیست");
+  let i;
+  if (dayOffset === 0) {
+    const key = tehranHourKey(now);
+    i = h.time.findIndex((t) => t.slice(0, 13) >= key);
+    if (i === -1 || !h.time[i].startsWith(target.iso)) i = dayIdxAll[dayIdxAll.length - 1];
+  } else {
+    // روز آینده: بدترین ساعت بازهٔ صعود (۶ تا ۱۸) مبنای شاخص خطر و تجهیزات است.
+    const daytime = dayIdxAll.filter((idx) => { const hh = Number(h.time[idx].slice(11, 13)); return hh >= 6 && hh <= 18; });
+    const hourVals = (idx) => ({
+      gust: num(h.wind_gusts_10m?.[idx]), feels: num(h.apparent_temperature?.[idx]),
+      vis: num(h.visibility?.[idx]), prob: num(h.precipitation_probability?.[idx]),
+      snow: num(h.snowfall?.[idx]), precip: num(h.precipitation?.[idx]),
+      code: num(h.weather_code?.[idx]), cape: num(h.cape?.[idx]),
+    });
+    i = daytime.reduce((best, idx) => (risk(hourVals(idx)).score > risk(hourVals(best)).score ? idx : best), daytime[0] ?? dayIdxAll[0]);
+  }
   const v = (name, idx = i) => num(h[name]?.[idx]);
   const date = h.time[i].slice(0, 10);
   const todayIdx = h.time.map((t, idx) => (t.startsWith(date) ? idx : -1)).filter((x) => x >= 0);
@@ -1225,7 +1250,10 @@ export function formatAnalysis(peak, forecast, now = new Date()) {
   const todayThunder = pick("weather_code").some((c) => [95, 96, 97, 99].includes(num(c)));
 
   const nextHours = [];
-  for (let idx = i; idx < Math.min(i + 6, h.time.length); idx++) {
+  const hourList = dayOffset === 0
+    ? Array.from({ length: 6 }, (_, k) => i + k).filter((idx) => idx < h.time.length)
+    : todayIdx.filter((idx) => [6, 9, 12, 15, 18].includes(Number(h.time[idx].slice(11, 13))));
+  for (const idx of hourList) {
     nextHours.push(
       `🕐 ${fa(Number(h.time[idx].slice(11, 13)))}:۰۰ — ${weatherText(v("weather_code", idx))}، ` +
       `${fa(v("temperature_2m", idx), 1)}° (احساسی ${fa(v("apparent_temperature", idx), 1)}°) · ` +
@@ -1238,28 +1266,28 @@ export function formatAnalysis(peak, forecast, now = new Date()) {
   const lines = [
     `🏔️ <b>${esc(peak.name)}</b>${peak.elev != null ? ` — ${fa(peak.elev)} متر` : " — ارتفاع نامشخص"}`,
     peak.address ? `📍 ${esc(peak.address)}` : "",
-    `🗓️ ${esc(date)} · ساعت ${fa(Number(h.time[i].slice(11, 13)))}:۰۰ (وقت تهران)`,
+    `🗓️ روز صعود: <b>${esc(target.label)}</b> (${esc(date)})` + (dayOffset === 0 ? ` · ساعت ${fa(Number(h.time[i].slice(11, 13)))}:۰۰ (وقت تهران)` : ` · مبنا: بدترین ساعت بازهٔ ۶ تا ۱۸ (ساعت ${fa(Number(h.time[i].slice(11, 13)))}:۰۰)`),
     "",
     `☁️ وضعیت: <b>${weatherText(cur.code)}</b> (کد مدل ${fa(cur.code)})`,
     `🌡️ دمای قله: <b>${fa(cur.temp, 1)}°C</b> · احساسی: <b>${fa(cur.feels, 1)}°C</b>`,
     `💨 باد: <b>${fa(cur.wind)} km/h</b> از ${compass(cur.dir)} · تندباد: <b>${fa(cur.gust)} km/h</b>`,
-    `🌧️ احتمال بارش: <b>${fa(cur.prob)}٪</b> · مجموع این ساعت: ${fa(cur.precip, 1)} mm (باران ${fa(cur.rain, 1)} mm / برف ${fa(cur.snow, 1)} cm)`,
+    `🌧️ احتمال بارش: <b>${fa(cur.prob)}٪</b> · مجموع آن ساعت: ${fa(cur.precip, 1)} mm (باران ${fa(cur.rain, 1)} mm / برف ${fa(cur.snow, 1)} cm)`,
     `👁️ دید افقی: <b>${visText}</b>${cur.vis != null && cur.vis < 1000 ? " (احتمال مه)" : ""}`,
     `🧭 فشار سطح قله: ${fa(cur.pressure)} hPa (سطح دریا: ${fa(cur.pressureMsl)} hPa)`,
     `❄️ خط انجماد: <b>${fa(cur.freezing)} متر</b>${snowline != null ? ` · برآورد تقریبی خط برف: حدود ${fa(snowline)} متر` : ""}`,
     `⚡ رعدوبرق: <b>${thunderLevel(cur.code, cur.cape)}</b> (CAPE: ${fa(cur.cape)} J/kg)`,
     `☁️ پوشش ابر: ${fa(cur.cloud)}٪ · رطوبت: ${fa(cur.humidity)}٪ · UV: ${fa(cur.uv, 1)}`,
     "",
-    `⚠️ <b>شاخص خطر این ساعت: ${fa(r.score)} از ۱۰۰ — ${r.level}</b>`,
+    `⚠️ <b>شاخص خطر ${dayOffset === 0 ? "این ساعت" : "بدترین ساعت روز صعود"}: ${fa(r.score)} از ۱۰۰ — ${r.level}</b>`,
     ...r.reasons.map((x) => `• ${esc(x)}`),
     "",
-    `📅 <b>خلاصهٔ امروز</b> (برآورد مدل):`,
+    `📅 <b>خلاصهٔ روز صعود</b> (برآورد مدل):`,
     `• دما: کمینه ${fa(agg(pick("temperature_2m"), Math.min), 1)}° تا بیشینه ${fa(agg(pick("temperature_2m"), Math.max), 1)}° · احساسی تا ${fa(agg(pick("apparent_temperature"), Math.min), 1)}°`,
     `• بیشینهٔ تندباد: ${fa(agg(pick("wind_gusts_10m"), Math.max))} km/h · بیشینهٔ احتمال بارش: ${fa(agg(pick("precipitation_probability"), Math.max))}٪`,
-    `• مجموع بارش امروز: ${fa(sum(pick("precipitation")), 1)} mm · برف: ${fa(sum(pick("snowfall")), 1)} cm · کمینهٔ دید: ${agg(pick("visibility"), Math.min) == null ? "—" : fa(agg(pick("visibility"), Math.min) / 1000, 1) + " km"}`,
-    todayThunder ? `• ⚠️ مدل برای امروز وضعیت رعدوبرق نشان می‌دهد.` : `• بیشینهٔ CAPE امروز: ${fa(agg(pick("cape"), Math.max))} J/kg`,
+    `• مجموع بارش آن روز: ${fa(sum(pick("precipitation")), 1)} mm · برف: ${fa(sum(pick("snowfall")), 1)} cm · کمینهٔ دید: ${agg(pick("visibility"), Math.min) == null ? "—" : fa(agg(pick("visibility"), Math.min) / 1000, 1) + " km"}`,
+    todayThunder ? `• ⚠️ مدل برای آن روز وضعیت رعدوبرق نشان می‌دهد.` : `• بیشینهٔ CAPE آن روز: ${fa(agg(pick("cape"), Math.max))} J/kg`,
     "",
-    `⏭️ <b>ساعت‌های آینده:</b>`,
+    `⏭️ <b>${dayOffset === 0 ? "ساعت‌های آینده" : "ساعت‌های روز صعود"}:</b>`,
     ...nextHours,
     "",
     `🎒 <b>پیشنهاد تجهیزات:</b>`,
@@ -1274,7 +1302,7 @@ export function formatAnalysis(peak, forecast, now = new Date()) {
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-export function formatNoCoords(peak) {
+function formatNoCoords(peak) {
   return [
     `🏔️ <b>${esc(peak.name)}</b>${peak.elev != null ? ` — ${fa(peak.elev)} متر` : " — ارتفاع نامشخص"}`,
     peak.address ? `📍 ${esc(peak.address)}` : "",
@@ -1289,7 +1317,7 @@ export function formatNoCoords(peak) {
 
 // ---------- keyboards / texts ----------
 const btn = (text, callback_data) => ({ text, callback_data });
-export const mainKeyboard = () => ({
+const mainKeyboard = () => ({
   inline_keyboard: [
     [btn("🏔️ قله‌های بانه", "menu:baneh")],
     [btn("🔍 جست‌وجوی قله", "menu:search"), btn("ℹ️ راهنما", "menu:help")],
@@ -1297,7 +1325,7 @@ export const mainKeyboard = () => ({
 });
 const backKeyboard = () => ({ inline_keyboard: [[btn("🏔️ قله‌های بانه", "menu:baneh"), btn("🏠 منوی اصلی", "menu:home")]] });
 
-export function peakListPage(page = 0) {
+function peakListPage(page = 0) {
   const all = sortedPeaks();
   const pages = Math.ceil(all.length / PAGE_SIZE);
   const p = Math.min(Math.max(0, page), pages - 1);
@@ -1322,7 +1350,7 @@ export function peakListPage(page = 0) {
 const WELCOME =
   `سلام! 👋 به ربات <b>MeHike</b> خوش آمدی 🏔️\n\n` +
   `اینجا می‌توانی هوای قله‌های بانه را ببینی: دما و دمای احساسی قله، باد و تندباد، احتمال بارش و برف، دید، خط انجماد، هشدار رعدوبرق، شاخص خطر و پیشنهاد تجهیزات.\n\n` +
-  `نام قله را همین‌جا بنویس (مثلاً «زاخه») یا از دکمه‌ها استفاده کن.`;
+  `نام قله را همین‌جا بنویس (مثلاً «زاخه»)، بعد روز صعود را انتخاب کن. می‌توانی بنویسی «زاخه فردا» تا مستقیم تحلیل فردا بیاید.`;
 
 const HELP =
   `ℹ️ <b>راهنمای ربات MeHike</b>\n\n` +
@@ -1352,9 +1380,34 @@ async function tg(env, fetchImpl, method, payload) {
 const send = (env, f, chatId, text, reply_markup) =>
   tg(env, f, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML", ...(reply_markup ? { reply_markup } : {}) });
 
-async function sendPeak(env, f, chatId, peak, now) {
+/** انتخاب روز صعود: امروز تا ۶ روز آینده. */
+function dayPicker(peak, now = new Date()) {
+  const rows = [];
+  for (let d = 0; d < 7; d += 2) {
+    const row = [];
+    for (const off of [d, d + 1]) {
+      if (off > 6) break;
+      const { label } = tehranDate(off, now);
+      const prefix = off === 0 ? "امروز · " : off === 1 ? "فردا · " : "";
+      row.push(btn(`📅 ${prefix}${label}`, `peakday:${peak.id}:${off}`));
+    }
+    rows.push(row);
+  }
+  rows.push([btn("🏔️ قله‌های بانه", "menu:baneh"), btn("🏠 منوی اصلی", "menu:home")]);
+  return {
+    text: `🏔️ <b>${esc(peak.name)}</b>${peak.elev != null ? ` — ${fa(peak.elev)} متر` : ""}\n\n📅 <b>روز صعود را انتخاب کن:</b>`,
+    reply_markup: { inline_keyboard: rows },
+  };
+}
+
+async function sendPeak(env, f, chatId, peak, now, dayOffset = null) {
   if (peak.lat == null || peak.lon == null) {
     await send(env, f, chatId, formatNoCoords(peak), backKeyboard());
+    return;
+  }
+  if (dayOffset == null) {
+    const dp = dayPicker(peak, now);
+    await send(env, f, chatId, dp.text, dp.reply_markup);
     return;
   }
   await send(env, f, chatId, `⏳ در حال دریافت پیش‌بینی هوای ${esc(peak.name)}…`);
@@ -1362,7 +1415,11 @@ async function sendPeak(env, f, chatId, peak, now) {
     const res = await f(forecastUrl(peak));
     if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
     const forecast = await res.json();
-    await send(env, f, chatId, formatAnalysis(peak, forecast, now), backKeyboard());
+    const kb = { inline_keyboard: [
+      [btn("📅 تغییر روز صعود", `peak:${peak.id}`)],
+      [btn("🏔️ قله‌های بانه", "menu:baneh"), btn("🏠 منوی اصلی", "menu:home")],
+    ] };
+    await send(env, f, chatId, formatAnalysis(peak, forecast, now, dayOffset), kb);
   } catch (err) {
     await send(env, f, chatId,
       `❌ دریافت پیش‌بینی هوا برای ${esc(peak.name)} انجام نشد. چند لحظه دیگر دوباره تلاش کن.\n(${esc(err.message)})`,
@@ -1371,6 +1428,12 @@ async function sendPeak(env, f, chatId, peak, now) {
 }
 
 async function handleSearch(env, f, chatId, query, now) {
+  let dayOffset = null;
+  let cleaned = String(query).trim();
+  for (const [word, off] of Object.entries(DAY_WORDS)) {
+    if (cleaned.endsWith(" " + word)) { dayOffset = off; cleaned = cleaned.slice(0, -word.length).trim(); break; }
+  }
+  query = cleaned;
   const q = normalize(query);
   if (["بانه", "قله های بانه"].includes(q)) {
     const { text, reply_markup } = peakListPage(0);
@@ -1379,7 +1442,7 @@ async function handleSearch(env, f, chatId, query, now) {
   }
   const matches = searchPeaks(query);
   if (matches.length === 1) {
-    await sendPeak(env, f, chatId, matches[0], now);
+    await sendPeak(env, f, chatId, matches[0], now, dayOffset);
   } else if (matches.length > 1) {
     const rows = matches.slice(0, 20).map((p) => [
       btn(`${p.lat != null ? "🏔️" : "⚠️"} ${p.name}${p.elev != null ? ` — ${fa(p.elev)} م` : ""}`, `peak:${p.id}`),
@@ -1401,7 +1464,7 @@ async function handleSearch(env, f, chatId, query, now) {
 }
 
 /** پردازش یک آپدیت تلگرام. fetchImpl و now برای تست قابل تزریق‌اند. */
-export async function handleUpdate(update, env, { fetchImpl = fetch, now = new Date() } = {}) {
+async function handleUpdate(update, env, { fetchImpl = fetch, now = new Date() } = {}) {
   const f = fetchImpl;
 
   if (update?.callback_query) {
@@ -1422,6 +1485,13 @@ export async function handleUpdate(update, env, { fetchImpl = fetch, now = new D
     else if (data === "menu:search") await send(env, f, chatId, SEARCH_PROMPT);
     else if (data === "menu:baneh") { const p = peakListPage(0); await edit(p.text, p.reply_markup); }
     else if (data.startsWith("page:")) { const p = peakListPage(Number(data.slice(5)) || 0); await edit(p.text, p.reply_markup); }
+    else if (data.startsWith("peakday:")) {
+      const [, id, off] = data.split(":");
+      const peak = peaks.find((x) => x.id === id);
+      const dayOffset = Math.min(6, Math.max(0, Number(off) || 0));
+      if (peak) await sendPeak(env, f, chatId, peak, now, dayOffset);
+      else await send(env, f, chatId, "این قله در پایگاه پیدا نشد.", backKeyboard());
+    }
     else if (data.startsWith("peak:")) {
       const peak = peaks.find((x) => x.id === data.slice(5));
       if (peak) await sendPeak(env, f, chatId, peak, now);
