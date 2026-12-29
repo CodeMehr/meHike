@@ -111,7 +111,7 @@
         <div class="sub">هواشناسی کوهستان‌های ایران بر اساس ارتفاع قله</div>
       </div>
     </div>
-    <div class="badge">نسخه 0.6</div>
+    <div class="badge">نسخه 0.6.1</div>
   </header>
 
   <img class="hero" src="hero.svg" alt="تصویر کوهستان">
@@ -330,7 +330,7 @@ const localPeaks = [
   {id:"local-baneh-0", name:"کلکه‌جار", aliases:["کلکه‌جار", "کلکه جار", "کلکجار", "kalakajar"], city:"بانه کردستان", lat:35.90243, lon:46.11767, elev:2820, type:"peak", klass:"natural", address:"ننور، نزدیک هفتاش، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"ترک GPS کوهنوردان ۲۸۲۵ تا ۲۸۴۰ متر ثبت کرده؛ عدد ۲۸۲۰ تقریبی است."},
   {id:"local-baneh-1", name:"دیزه بدر", aliases:["دیزه بدر", "jabal dayzah badar"], city:"بانه کردستان", lat:35.86505, lon:46.08467, elev:2780, type:"peak", klass:"natural", address:"ننور، نزدیک برویش‌کانی، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"نام فارسی از صورت لاتین برگردانده شده و در منبع فارسی تأیید نشد."},
   {id:"local-baneh-2", name:"حجره فقیران", aliases:["حجره فقیران", "حجره فقیره"], city:"بانه کردستان", lat:35.8592, lon:46.0797, elev:2760, type:"peak", klass:"natural", address:"شرق ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"ارتفاع از گره قله در OpenStreetMap است."},
-  {id:"local-baneh-3", name:"دروازه", aliases:["دروازه", "darvazeh"], city:"بانه کردستان", lat:35.896, lon:46.0678, elev:2673, type:"peak", klass:"natural", address:"ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"تابلوی قله در عکس محلی ۲۶۴۸ متر است."},
+  {id:"local-baneh-3", name:"دروازه", aliases:["دروازه", "darvazeh"], city:"بانه کردستان", lat:35.896, lon:46.0678, elev:2648, type:"peak", klass:"natural", address:"ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"تابلوی قله", note:"GeoNames ارتفاع ۲۶۷۳ متر ثبت کرده؛ مبنا تابلوی قله است."},
   {id:"local-baneh-4", name:"درینه", aliases:["درینه", "darineh"], city:"بانه کردستان", lat:35.98889, lon:46.07056, elev:2611, type:"peak", klass:"natural", address:"شرق بانه، ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
   {id:"local-baneh-5", name:"بیان", aliases:["بیان", "bayan"], city:"بانه کردستان", lat:36.0877, lon:45.9348, elev:2521, type:"peak", klass:"natural", address:"نزدیک وزنه و گردنه خان، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:"نزدیک مرز شهرستان؛ با احتیاط بررسی شود."},
   {id:"local-baneh-6", name:"برد سور", aliases:["برد سور", "بردسور", "bard sur"], city:"بانه کردستان", lat:35.8742, lon:46.0218, elev:2472, type:"peak", klass:"natural", address:"ننور، بانه، کردستان", source:"پایگاه محلی MeHike؛ GeoNames", elevSource:"GeoNames", note:""},
@@ -872,11 +872,14 @@ function renderCityPeaks(){
     };
   });
 }
+function closePanels(except){ ["cityPanel","mapPanel","journalPanel","infoPanel"].forEach(id=>{ if(id!==except) $(id).hidden=true; }); }
 $("cityBtn").onclick = () => {
+  closePanels("cityPanel");
   $("cityPanel").hidden = !$("cityPanel").hidden;
   if(!$("cityPanel").hidden){ renderCityPeaks(); $("cityPanel").scrollIntoView({behavior:"smooth"}); }
 };
 $("infoBtn").onclick = () => {
+  closePanels("infoPanel");
   $("infoPanel").hidden = !$("infoPanel").hidden;
   if(!$("infoPanel").hidden) $("infoPanel").scrollIntoView({behavior:"smooth"});
 };
@@ -943,6 +946,7 @@ function initMap(){
   setTimeout(()=>mapObj.invalidateSize(),80);
 }
 $("mapBtn").onclick=()=>{
+  closePanels("mapPanel");
   $("mapPanel").hidden=!$("mapPanel").hidden;
   if(!$("mapPanel").hidden){ initMap(); $("mapPanel").scrollIntoView({behavior:"smooth"}); }
 };
@@ -1002,6 +1006,7 @@ function saveActual(id){
 }
 function deleteEntry(id){ saveJournal(loadJournal().filter(x=>x.id!==id)); renderJournal(); }
 $("journalBtn").onclick=()=>{
+  closePanels("journalPanel");
   $("journalPanel").hidden=!$("journalPanel").hidden;
   if(!$("journalPanel").hidden){ renderJournal(); $("journalPanel").scrollIntoView({behavior:"smooth"}); }
 };
