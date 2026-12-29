@@ -1,4 +1,4 @@
-const CACHE = "mehike-v0-8-1";
+const CACHE = "mehike-v0-9";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./logo.svg", "./hero.svg",
   "./icon.svg", "./icon-192.png", "./icon-512.png"

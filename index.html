@@ -14,8 +14,8 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     :root{
-      --bg:#08131f; --panel:#10233a; --panel2:#173453; --text:#f2f7fb; --muted:#a9bfd1;
-      --accent:#4fd1c5; --accent2:#ffb454; --good:#42d392; --warn:#ffca57; --bad:#ff6b6b; --line:#27445e;
+      --bg:#07111c; --panel:#0f2236; --panel2:#17324e; --text:#f5f9fc; --muted:#b9cfe0;
+      --accent:#5eead4; --accent2:#ffb454; --good:#4ade80; --warn:#ffd166; --bad:#ff8585; --line:#33526e; --line-strong:#3d5f7d;
     }
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(900px 520px at 85% -10%,#14586b 0,transparent 55%),radial-gradient(700px 420px at 0% 0%,rgba(255,140,66,.22) 0,transparent 55%),linear-gradient(180deg,#0a1a2c,var(--bg));color:var(--text)}
@@ -36,7 +36,7 @@
     .small{color:var(--muted);font-size:13px;line-height:1.8}
     label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
     input,select,button{font:inherit;border-radius:12px;border:1px solid var(--line);background:#0d1d2c;color:var(--text);padding:11px 12px;width:100%}
-    input::placeholder{color:#718da3}
+    input::placeholder{color:#8fa9bd}
     button{background:linear-gradient(135deg,var(--accent),#38b6ff);color:#062033;border:0;font-weight:800;cursor:pointer}
     button:disabled{opacity:.45;cursor:not-allowed}
     button.secondary{background:#17344d;color:var(--text);border:1px solid var(--line)}
@@ -119,6 +119,10 @@
     .form-grid{display:grid;gap:12px;margin-top:12px}
     .compare{margin-top:10px;background:rgba(79,209,197,.1);border:1px solid rgba(79,209,197,.35);border-radius:12px;padding:10px 12px;line-height:1.9;font-size:14px}
     [hidden]{display:none!important}
+    .ltr{direction:ltr;unicode-bidi:embed}
+    .hint{color:var(--accent);font-size:13px;line-height:1.9;margin:10px 0 0}
+    .extra-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @media(max-width:760px){.extra-grid{grid-template-columns:1fr}}
     @media(max-width:760px){
       .grid{grid-template-columns:repeat(2,1fr)}
       .search,.controls,.custom{grid-template-columns:1fr 1fr}
@@ -126,6 +130,28 @@
       header{display:block}.badge{display:inline-block;margin-top:10px}
       h1{font-size:30px}.hero{height:150px}
     }
+
+    /* v0.9 UI polish (audit quick wins) */
+    .small,.result .meta,.journal-entry .meta,.gear-item .why{font-size:14px}
+    .legend{font-size:13px}
+    input,select{font-size:16px}
+    .tabbar button{font-size:12px;min-height:52px}
+    .count button{width:44px;height:44px}
+    .avatar-btn,.backbtn{min-height:44px}
+    summary{padding:12px 0}
+    .gear-item input[type=checkbox]{width:22px;height:22px}
+    .leaflet-bar a{width:40px;height:40px;line-height:40px}
+    :focus-visible{outline:3px solid var(--accent2);outline-offset:2px;border-radius:8px}
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+    .card,.hour,.term,.gear-item,.journal-entry,.climb-item{background:rgba(255,255,255,.06)}
+    .panel{border-color:var(--line-strong)}
+    .result.selected,.hour.active{outline:2px solid var(--accent);background:rgba(94,234,212,.10)}
+    .hours{scroll-snap-type:x proximity}
+    .hour{scroll-snap-align:start}
+    .hour.active{background:rgba(255,180,84,.14);outline-color:var(--accent2)}
+    .gear-item:has(input:checked){opacity:.55}
+    .gear-item:has(input:checked) strong{text-decoration:line-through}
+    @media(max-width:760px){.hero{height:110px}.brand img{width:48px;height:48px}h1{font-size:26px}}
   </style>
 </head>
 <body>
@@ -139,7 +165,7 @@
       </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
-      <div class="badge">نسخه 0.8.1</div>
+      <div class="badge">نسخه 0.9</div>
       <button class="secondary avatar-btn" id="profileBtn" type="button">👤 پروفایل</button>
     </div>
   </header>
@@ -174,6 +200,8 @@
   <section class="panel" id="journalPanel" hidden>
     <h2 style="margin-top:0">📒 دفتر صعود</h2>
     <p class="small">پیش‌بینی‌هایی که ذخیره کرده‌ای اینجاست. بعد از صعود، هوای واقعی را ثبت کن تا با پیش‌بینی مقایسه شود. داده‌ها فقط روی همین گوشی ذخیره می‌شوند.</p>
+    <div id="journalStats"></div>
+    <p class="small" id="journalMsg"></p>
     <div id="journalList"></div>
   </section>
 
@@ -222,6 +250,22 @@
       <button class="secondary" id="manualUse" type="button" style="margin-top:12px">استفاده از مختصات دستی</button>
     </details>
 
+  </section>
+
+  <button class="secondary backbtn view-hidden" id="backBtn" type="button">➡️ بازگشت</button>
+  <section class="panel" id="selectedPanel" hidden>
+    <div class="selected-peak">
+      <img src="logo.svg" alt="">
+      <div>
+        <strong id="selectedName"></strong>
+        <div class="small" id="selectedMeta"></div>
+        <div style="display:flex;gap:8px;align-items:end;margin-top:10px;flex-wrap:wrap">
+          <div><label for="fixElev">اگر ارتفاع اشتباه است، اصلاحش کن (متر)</label><input id="fixElev" inputmode="numeric" style="max-width:180px"></div>
+          <button class="secondary" id="fixElevBtn" type="button">تحلیل با ارتفاع اصلاح‌شده</button>
+          <button id="saveForecastBtn" type="button">💾 ذخیره پیش‌بینی برای مقایسه بعد از صعود</button>
+        </div>
+        <p class="hint">💡 الان پیش‌بینی را ذخیره کن؛ بعد از صعود، هوای واقعی را در «دفتر صعود» ثبت کن تا با این پیش‌بینی مقایسه شود.</p>
+        <p class="small" id="analysisMsg"></p>
     <div class="controls" id="timeControls" hidden>
       <div>
         <label for="date">روز</label>
@@ -233,20 +277,6 @@
       </div>
       <button id="refresh" type="button">به‌روزرسانی داده</button>
     </div>
-  </section>
-
-  <button class="secondary backbtn view-hidden" id="backBtn" type="button">⬅️ بازگشت</button>
-  <section class="panel" id="selectedPanel" hidden>
-    <div class="selected-peak">
-      <img src="logo.svg" alt="">
-      <div>
-        <strong id="selectedName"></strong>
-        <div class="small" id="selectedMeta"></div>
-        <div style="display:flex;gap:8px;align-items:end;margin-top:10px;flex-wrap:wrap">
-          <div><label for="fixElev">اگر ارتفاع اشتباه است، اصلاحش کن (متر)</label><input id="fixElev" inputmode="numeric" style="max-width:180px"></div>
-          <button class="secondary" id="fixElevBtn" type="button">تحلیل با ارتفاع اصلاح‌شده</button>
-          <button id="saveForecastBtn" type="button">💾 ذخیره این پیش‌بینی در دفتر صعود</button>
-        </div>
       </div>
     </div>
   </section>
@@ -264,9 +294,24 @@
       </div>
     </div>
     <ul id="riskReasons"></ul>
+    <div class="compare" id="bestWindow" hidden></div>
   </section>
 
   <section class="grid" id="cards" hidden></section>
+
+  <section class="panel" id="extraPanel" hidden>
+    <h2 style="margin-top:0">🧭 تحلیل تکمیلی قله</h2>
+    <div class="extra-grid">
+      <div>
+        <h3 style="color:var(--accent2);margin:0 0 8px">⛰️ شیب و جهت دامنه (برآوردی)</h3>
+        <div id="terrainBox"><p class="small">در حال محاسبه…</p></div>
+      </div>
+      <div>
+        <h3 style="color:var(--accent2);margin:0 0 8px">🌐 مقایسه چند مدل هواشناسی</h3>
+        <div id="modelBox"><p class="small">در حال دریافت مدل‌ها…</p></div>
+      </div>
+    </div>
+  </section>
 
   <section class="panel" id="hoursPanel" hidden>
     <h2>📈 نمودار ساعتی روز انتخاب‌شده</h2>
@@ -277,9 +322,11 @@
     <div class="hours" id="hours"></div>
   </section>
 
-  <section class="panel" id="profilePanel" hidden>
+  <section class="panel" id="elevPanel" hidden>
     <h2>پروفایل ارتفاعی تقریبی</h2>
-    <p class="small">دما و باد برای همان مختصات، با ارتفاع‌های متفاوت از API درخواست می‌شود. گام‌ها ۵۰۰ متری‌اند، چون دقت واقعی مدل‌ها معمولاً جزئیات ۱۰۰ متری را پشتیبانی نمی‌کند.</p>
+    <p class="small" id="elevNote">دما و باد برای همان مختصات، با ارتفاع‌های متفاوت از API درخواست می‌شود. گام‌ها ۵۰۰ متری‌اند، چون دقت واقعی مدل‌ها معمولاً جزئیات ۱۰۰ متری را پشتیبانی نمی‌کند.</p>
+    <div style="max-width:260px;margin-bottom:12px"><label for="elevStep">گام ارتفاعی</label>
+    <select id="elevStep"><option value="500" selected>۵۰۰ متر (پیشنهادی)</option><option value="100">۱۰۰ متر (فقط ۱۰۰۰ متر زیر قله)</option></select></div>
     <div class="chartbox"><h3>🏔️ دما و باد در ارتفاع‌های مختلف</h3><canvas id="profileChart"></canvas>
     <div class="legend"><span>🟠 دما</span><span>🔵 دمای احساسی</span><span>🟦 تندباد</span></div></div>
     <div style="overflow-x:auto"><table>
@@ -319,6 +366,54 @@ let forecast = null;
 let fetchedAt = null;
 let selectedPeak = null;
 let candidates = [];
+let multiModel = null;   // {key, hourly} مقایسه چند مدل
+let terrain = null;      // {key, result} شیب و جهت دامنه
+let forecastSeq = 0, elevSeq = 0, extraSeq = 0;
+
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, ch =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+const faDigits = text => String(text ?? "").replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+function parseNumber(value){
+  if(value == null) return NaN;
+  const cleaned = String(value)
+    .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/٫/g, ".").replace(/,/g, ".").replace(/[^0-9.\-]/g, "");
+  return cleaned === "" || cleaned === "-" ? NaN : Number(cleaned);
+}
+function storeGet(key){ try{ return localStorage.getItem(key); }catch{ return null; } }
+function storeSet(key,value){ try{ localStorage.setItem(key,value); return true; }catch{ return false; } }
+function storeRemove(key){ try{ localStorage.removeItem(key); }catch{} }
+function sessionGet(key){ try{ return sessionStorage.getItem(key); }catch{ return null; } }
+function sessionSet(key,value){ try{ sessionStorage.setItem(key,value); }catch{} }
+function sessionRemove(key){ try{ sessionStorage.removeItem(key); }catch{} }
+async function fetchWithTimeout(url, options={}, timeoutMs=20000, retries=0){
+  let lastErr;
+  for(let attempt=0; attempt<=retries; attempt++){
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), timeoutMs);
+    try{
+      const res = await fetch(url, {...options, signal:ctrl.signal});
+      clearTimeout(timer);
+      if(res.status >= 500 && attempt < retries){ await new Promise(r=>setTimeout(r,800)); continue; }
+      return res;
+    }catch(err){
+      clearTimeout(timer);
+      lastErr = err;
+      if(attempt < retries) await new Promise(r=>setTimeout(r,800));
+    }
+  }
+  throw lastErr || new Error("fetch failed");
+}
+function isLockedProfile(){ return !!loadProfile() && !isLoggedIn(); }
+function requireUnlocked(){
+  if(!isLockedProfile()) return true;
+  $("status").textContent = "🔒 اول وارد پروفایل شو؛ دفتر صعود و قله‌های صعودشده قفل‌اند.";
+  showView("profile");
+  return false;
+}
 
 const hourlyVars = [
   "temperature_2m","apparent_temperature","relative_humidity_2m","precipitation_probability",
@@ -444,7 +539,7 @@ const localPeaks = [
 function localMatches(mountain, city){
   const q = normalize(mountain), c = normalize(city);
   if(["بانه","قله های بانه","قله‌های بانه"].includes(q)){
-    return localPeaks.map(p => ({...p})).sort((a,b)=>b.elev-a.elev);
+    return localPeaks.map(p => ({...p})).sort((a,b)=>(b.elev||0)-(a.elev||0));
   }
   return localPeaks
     .filter(p => p.aliases.some(a => normalize(a) === q || (q.length >= 3 && normalize(a).includes(q))))
@@ -457,9 +552,9 @@ async function nominatim(query, limit=10){
     q:query, format:"jsonv2", addressdetails:"1", extratags:"1",
     namedetails:"1", countrycodes:"ir", "accept-language":"fa", limit:String(limit)
   });
-  const res = await fetch(`https://nominatim.openstreetmap.org/search?${p}`, {
+  const res = await fetchWithTimeout(`https://nominatim.openstreetmap.org/search?${p}`, {
     headers:{Accept:"application/json"}
-  });
+  }, 20000);
   if(!res.ok) throw new Error(`Nominatim ${res.status}`);
   return res.json();
 }
@@ -475,11 +570,11 @@ async function overpassPeaks(mountain){
       node(area.ir)["natural"~"^(peak|volcano)$"]["alt_name"~"${pattern}",i];
     );
     out body;`;
-  const res = await fetch("https://overpass-api.de/api/interpreter", {
+  const res = await fetchWithTimeout("https://overpass-api.de/api/interpreter", {
     method:"POST",
     headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
     body:new URLSearchParams({data:query})
-  });
+  }, 30000);
   if(!res.ok) throw new Error(`Overpass ${res.status}`);
   const data = await res.json();
   return data.elements || [];
@@ -493,7 +588,7 @@ async function enrichElevations(list){
       latitude:list.map(x=>x.lat).join(","),
       longitude:list.map(x=>x.lon).join(",")
     });
-    const res = await fetch(`https://api.open-meteo.com/v1/elevation?${p}`);
+    const res = await fetchWithTimeout(`https://api.open-meteo.com/v1/elevation?${p}`, {}, 15000);
     if(!res.ok) return list;
     const data = await res.json();
     list.forEach((item,i)=>{
@@ -517,7 +612,7 @@ async function searchPeaks(){
   }
   $("search").disabled = true;
   selectedPeak = null; forecast = null; candidates = [];
-  ["selectedPanel","riskPanel","cards","hoursPanel","profilePanel","gearPanel","timeControls"].forEach(id => $(id).hidden = true);
+  ["selectedPanel","riskPanel","cards","extraPanel","hoursPanel","elevPanel","gearPanel","timeControls"].forEach(id => $(id).hidden = true);
   $("results").innerHTML = "";
   $("status").textContent = "در حال جست‌وجوی قله در OpenStreetMap…";
 
@@ -602,7 +697,10 @@ async function searchPeaks(){
     renderCandidates();
 
     if(!candidates.length){
-      $("status").textContent = "قله‌ای پیدا نشد. املای نام را تغییر بده، شهر یا استان نزدیک را دقیق‌تر بنویس، یا مختصات را دستی وارد کن.";
+      const anyRemoteOk = settled.some(x=>x.status==="fulfilled");
+      $("status").textContent = anyRemoteOk
+        ? "قله‌ای پیدا نشد. املای نام را تغییر بده، شهر یا استان نزدیک را دقیق‌تر بنویس، یا مختصات را دستی وارد کن."
+        : "جست‌وجو انجام نشد؛ سرویس‌های نقشه پاسخ ندادند. اتصال اینترنت را بررسی کن و دوباره «جست‌وجو» را بزن.";
     }else{
       $("status").textContent = `${fa(candidates.length)} نتیجه پیدا شد. نتیجه درست را انتخاب کن؛ مخصوصاً اگر قله هم‌نام وجود دارد.`;
     }
@@ -623,15 +721,15 @@ function typeText(item){
 function renderCandidates(){
   $("results").innerHTML = candidates.map((item,i)=>`
     <button class="result ${selectedPeak?.id===item.id ? "selected" : ""}" type="button" data-index="${i}">
-      <strong>${item.name}</strong>
+      <strong>${escapeHtml(item.name)}</strong>
       <div class="meta">
-        ${typeText(item)}${item.elev ? ` — ارتفاع ${fa(item.elev)} متر` : " — ارتفاع نامشخص"}
+        ${escapeHtml(typeText(item))}${item.elev ? ` — ارتفاع ${fa(item.elev)} متر` : " — ارتفاع نامشخص"}
         ${item.distance != null ? ` — حدود ${fa(item.distance)} کیلومتر از شهر/استان واردشده` : ""}
-        <br>${item.lat != null ? `مختصات: ${item.lat.toFixed(5)}، ${item.lon.toFixed(5)}` : "مختصات دقیق هنوز ثبت نشده"}
-        ${item.address ? `<br>${item.address}` : ""}
-        <br>منبع: ${item.source}${item.elevSource ? `؛ ارتفاع: ${item.elevSource}` : ""}
+        <br>${item.lat != null ? `مختصات: <span class="ltr">${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}</span>` : "مختصات دقیق هنوز ثبت نشده"}
+        ${item.address ? `<br>${escapeHtml(item.address)}` : ""}
+        <br>منبع: ${escapeHtml(item.source)}${item.elevSource ? `؛ ارتفاع: ${escapeHtml(item.elevSource)}` : ""}
         ${item.demElev && item.elev && Math.abs(item.demElev-item.elev) > 50 ? `<br>ارتفاع مدل زمینی برای مقایسه: ${fa(item.demElev)} متر` : ""}
-        ${item.note ? `<br>⚠ ${item.note}` : ""}
+        ${item.note ? `<br>⚠ ${escapeHtml(item.note)}` : ""}
       </div>
     </button>`).join("");
   document.querySelectorAll(".result").forEach(el=>{
@@ -640,6 +738,12 @@ function renderCandidates(){
 }
 
 async function selectPeak(peak){
+  if(!peak || (peak.lat != null && (!Number.isFinite(peak.lat) || !Number.isFinite(peak.lon) ||
+      Math.abs(peak.lat) > 90 || Math.abs(peak.lon) > 180))){
+    $("status").textContent = "مختصات این نتیجه معتبر نیست؛ نتیجه دیگری را انتخاب کن.";
+    showView("home");
+    return;
+  }
   if(peak.lat == null || peak.lon == null){
     $("status").textContent = `برای ${peak.name} هنوز مختصات دقیق ثبت نشده؛ تحلیل هوا بدون مختصات انجام نمی‌شود. اگر ترک GPS یا مختصات قله را داری، به Muse بده تا اضافه کند.`;
     showView("home");
@@ -652,6 +756,8 @@ async function selectPeak(peak){
     $("manualLat").value = peak.lat;
     $("manualLon").value = peak.lon;
     $("manualBox").open = true;
+    showView("home");
+    $("manualBox").scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
   selectedPeak = peak;
@@ -659,8 +765,8 @@ async function selectPeak(peak){
   $("selectedPanel").hidden = false;
   $("selectedName").textContent = peak.name;
   $("selectedMeta").innerHTML =
-    `ارتفاع مبنا: ${fa(peak.elev)} متر — مختصات: ${peak.lat.toFixed(5)}، ${peak.lon.toFixed(5)}<br>` +
-    `منبع مکان: ${peak.source}؛ منبع ارتفاع: ${peak.elevSource || "دستی"} — ` +
+    `ارتفاع مبنا: ${fa(peak.elev)} متر — مختصات: <span class="ltr">${peak.lat.toFixed(5)}, ${peak.lon.toFixed(5)}</span><br>` +
+    `منبع مکان: ${escapeHtml(peak.source)}؛ منبع ارتفاع: ${escapeHtml(peak.elevSource || "دستی")} — ` +
     `<a href="https://www.openstreetmap.org/?mlat=${peak.lat}&mlon=${peak.lon}#map=13/${peak.lat}/${peak.lon}" target="_blank" rel="noreferrer">مشاهده روی نقشه</a>`;
   $("fixElev").value = peak.elev;
   showView("analysis");
@@ -670,33 +776,47 @@ async function selectPeak(peak){
 function apiUrl(peak, elev=peak.elev){
   const p = new URLSearchParams({
     latitude:peak.lat, longitude:peak.lon, elevation:elev,
-    hourly:hourlyVars.join(","), forecast_days:"7",
+    hourly:hourlyVars.join(","), daily:"sunrise,sunset,daylight_duration", forecast_days:"7",
     timezone:"Asia/Tehran", wind_speed_unit:"kmh"
   });
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
 
 async function fetchForecast(){
-  if(!selectedPeak) return;
+  if(!selectedPeak) return false;
   const peak = selectedPeak;
+  const seq = ++forecastSeq;
   $("status").textContent = `در حال دریافت پیش‌بینی ${peak.name}…`;
+  $("analysisMsg").textContent = "⏳ در حال دریافت پیش‌بینی…";
   try{
-    const res = await fetch(apiUrl(peak), {cache:"no-store"});
+    const res = await fetchWithTimeout(apiUrl(peak), {cache:"no-store"}, 20000, 1);
     if(!res.ok) throw new Error(`خطای API: ${res.status}`);
-    forecast = await res.json();
+    const data = await res.json();
+    if(!data?.hourly?.time?.length || !data.hourly.temperature_2m) throw new Error("پاسخ هواشناسی کامل نیست");
+    if(seq !== forecastSeq) return false;
+    forecast = data;
     fetchedAt = new Date();
-    localStorage.setItem("mehike:last", JSON.stringify({forecast,fetchedAt:fetchedAt.toISOString(),peak}));
+    storeSet("mehike:last", JSON.stringify({forecast,fetchedAt:fetchedAt.toISOString(),peak}));
     $("status").textContent = `${peak.name}، ارتفاع مبنا ${fa(peak.elev)} متر — دریافت داده: ${fetchedAt.toLocaleString("fa-IR")}`;
+    $("analysisMsg").textContent = `✅ داده دریافت شد: ${fetchedAt.toLocaleString("fa-IR")}`;
   }catch(err){
-    const cached = JSON.parse(localStorage.getItem("mehike:last") || "null");
-    if(!cached || cached.peak?.id !== peak.id) throw err;
+    if(seq !== forecastSeq) return false;
+    let cached = null;
+    try{ cached = JSON.parse(storeGet("mehike:last") || "null"); }catch{}
+    if(!cached?.forecast?.hourly?.time?.length || cached.peak?.id !== peak.id){
+      showError(err);
+      return false;
+    }
     forecast = cached.forecast; fetchedAt = new Date(cached.fetchedAt);
     $("status").textContent = `اتصال برقرار نشد؛ آخرین داده ذخیره‌شده همین قله نمایش داده می‌شود. زمان دریافت: ${fetchedAt.toLocaleString("fa-IR")}`;
+    $("analysisMsg").textContent = `⚠️ اتصال برقرار نشد؛ آخرین داده ذخیره‌شده همین قله نمایش داده می‌شود (${fetchedAt.toLocaleString("fa-IR")}).`;
   }
   $("timeControls").hidden = false;
   buildDateOptions();
   render();
-  loadProfile();
+  loadElevProfile();
+  loadExtra();
+  return true;
 }
 
 function buildDateOptions(){
@@ -704,7 +824,7 @@ function buildDateOptions(){
   const old = $("date").value;
   $("date").innerHTML = days.map(d => {
     const date = new Date(d + "T12:00:00");
-    return `<option value="${d}">${date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"})}</option>`;
+    return `<option value="${escapeHtml(d)}">${escapeHtml(date.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"}))}</option>`;
   }).join("");
   if(days.includes(old)) $("date").value = old;
   if(!$("hour").options.length){
@@ -795,28 +915,35 @@ function renderGear(i){
   const items=gear(i), cats=[...new Set(items.map(x=>x.cat))];
   const catIcon={"پوشاک":"👕","تجهیزات فنی":"⛏️","ایمنی و ناوبری":"🦺","خوراک و آب":"🎒"};
   $("gear").innerHTML=cats.map(cat=>`
-    <h3 class="gear-cat">${catIcon[cat]||"🎒"} ${cat}</h3>
+    <h3 class="gear-cat">${catIcon[cat]||"🎒"} ${escapeHtml(cat)}</h3>
     <div class="gear-grid">${items.filter(x=>x.cat===cat).map(x=>`
-      <div class="gear-item"><div class="gic">${x.icon}</div>
-        <div><strong>${x.title}</strong><div class="why">${x.why}</div>
+      <div class="gear-item"><div class="gic">${escapeHtml(x.icon)}</div>
+        <div><strong>${escapeHtml(x.title)}</strong><div class="why">${escapeHtml(x.why)}</div>
         <label><input type="checkbox"> برداشتم ✅</label></div>
       </div>`).join("")}</div>`).join("");
 }
 
 function card(iconName,label,value,unit="",small=""){
-  return `<article class="card"><div class="label">${icon(iconName)}${label}</div><div class="value">${value} <span class="unit">${unit}</span></div><div class="small">${small}</div></article>`;
+  return `<article class="card"><div class="label">${icon(iconName)}${escapeHtml(label)}</div><div class="value">${escapeHtml(value)} <span class="unit">${escapeHtml(unit)}</span></div><div class="small">${escapeHtml(small)}</div></article>`;
+}
+function daySun(day){
+  const d = forecast?.daily;
+  if(!d?.time) return null;
+  const i = d.time.indexOf(day);
+  if(i < 0 || !d.sunrise?.[i] || !d.sunset?.[i]) return null;
+  return {sunrise:d.sunrise[i], sunset:d.sunset[i], daylight:d.daylight_duration?.[i] ?? null};
 }
 
 function render(){
   if(!forecast) return;
-  ["riskPanel","cards","hoursPanel","profilePanel","gearPanel"].forEach(id=>$(id).hidden=false);
+  ["riskPanel","cards","extraPanel","hoursPanel","elevPanel","gearPanel"].forEach(id=>$(id).hidden=false);
   const i=selectedIndex();
   const r=risk(i);
   $("riskScore").textContent=fa(r.score);
   $("riskLevel").textContent=`سطح خطر: ${r.level}`;
   $("riskBar").style.width=r.score+"%";
   $("riskBar").style.background=r.color;
-  $("riskReasons").innerHTML=r.reasons.map(x=>`<li>${x}</li>`).join("");
+  $("riskReasons").innerHTML=r.reasons.map(x=>`<li>${escapeHtml(x)}</li>`).join("");
 
   const freezing=val("freezing_level_height",i);
   const snowline = freezing==null ? null : Math.max(0,Math.round((freezing-300)/100)*100);
@@ -835,12 +962,21 @@ function render(){
     card("bolt","رعدوبرق",thunder,"",`CAPE: ${fa(cape)} J/kg`),
     card("cloud","پوشش ابر",fa(val("cloud_cover",i)),"٪",`رطوبت: ${fa(val("relative_humidity_2m",i))}٪`),
     card("sun","شاخص UV",fa(val("uv_index",i),1),"","در ارتفاع، محافظت از پوست و چشم مهم است"),
-    card("clock","زمان پیش‌بینی",forecast.hourly.time[i].slice(11,16),"",forecast.hourly.time[i].slice(0,10))
+    card("clock","زمان پیش‌بینی",faDigits(forecast.hourly.time[i].slice(11,16)),"",faDigits(forecast.hourly.time[i].slice(0,10))),
+    (()=>{ const sun = daySun($("date").value);
+      if(!sun) return card("sun","طلوع و غروب خورشید","—","","در داده ذخیره‌شده قدیمی نیست؛ «به‌روزرسانی داده» را بزن");
+      const dl = sun.daylight == null ? "" :
+        `طول روز: ${fa(Math.floor(sun.daylight/3600))} ساعت و ${fa(Math.round(sun.daylight%3600/60))} دقیقه`;
+      return card("sun","طلوع و غروب خورشید",
+        `🌅 ${faDigits(sun.sunrise.slice(11,16))} — 🌇 ${faDigits(sun.sunset.slice(11,16))}`,"",dl); })()
   ].join("");
 
   renderGear(i);
   renderHours();
   drawHourlyCharts();
+  renderBestWindow();
+  renderTerrain();
+  renderMultiModel();
 }
 
 function renderHours(){
@@ -853,47 +989,207 @@ function renderHours(){
       ${fa(val("temperature_2m",i),1)}°C<br><span class="small">باد ${fa(val("wind_speed_10m",i))} km/h<br>بارش ${fa(val("precipitation_probability",i))}٪</span>
     </div>`;
   }).join("");
-  document.querySelectorAll(".hour").forEach(el=>el.onclick=()=>{$("hour").value=el.dataset.hour;render();loadProfile();});
+  document.querySelectorAll(".hour").forEach(el=>el.onclick=()=>{$("hour").value=el.dataset.hour;render();loadElevProfile();});
 }
 
-async function loadProfile(){
+
+// ---------- تحلیل تکمیلی: بهترین پنجره، شیب/جهت دامنه، چند مدل ----------
+function bestWindowFromScores(scores, windowSize=3){
+  if(!Array.isArray(scores) || scores.length < windowSize) return null;
+  let best = null;
+  for(let start=0; start+windowSize<=scores.length; start++){
+    const slice = scores.slice(start, start+windowSize);
+    if(slice.some(v=>v==null || !Number.isFinite(v))) continue;
+    const avg = slice.reduce((a,b)=>a+b,0)/windowSize;
+    if(!best || avg < best.avgRisk) best = {start, avgRisk:avg};
+  }
+  return best;
+}
+function renderBestWindow(){
+  const box = $("bestWindow");
+  if(!forecast){ box.hidden = true; return; }
+  const day = $("date").value;
+  const idx = [];
+  forecast.hourly.time.forEach((t,i)=>{ if(t.startsWith(day)) idx.push(i); });
+  const scores = idx.map(i=>risk(i).score);
+  const best = bestWindowFromScores(scores, 3);
+  if(!best){ box.hidden = true; return; }
+  const startHour = Number(forecast.hourly.time[idx[best.start]].slice(11,13));
+  const sun = daySun(day);
+  let darkNote = "";
+  if(sun){
+    const sr = Number(sun.sunrise.slice(11,13)), ss = Number(sun.sunset.slice(11,13));
+    if(startHour < sr || startHour >= ss) darkNote = " 🌙 بخشی از این پنجره در تاریکی است؛ چراغ پیشانی لازم است.";
+  }
+  box.hidden = false;
+  box.innerHTML = `🕐 <strong>بهترین پنجره ۳ ساعته این روز:</strong> ساعت ${fa(startHour)}:۰۰ تا ${fa(startHour+3)}:۰۰` +
+    ` — میانگین شاخص خطر ${fa(Math.round(best.avgRisk))} از ۱۰۰.${escapeHtml(darkNote)}` +
+    `<br><span class="small">فقط بر اساس هوای پیش‌بینی‌شده است؛ طول مسیر، تاریکی و شرایط واقعی یال را هم حساب کن.</span>` +
+    ` <button class="secondary" type="button" style="width:auto;padding:6px 14px;margin-top:6px" onclick="jumpToHour(${startHour})">دیدن ساعت ${fa(startHour)}:۰۰</button>`;
+}
+function jumpToHour(h){ $("hour").value = h; render(); loadElevProfile(); }
+
+function slopeAspect(elev, spacingM=1000){
+  // elev: ارتفاع مدل زمینی در شمال/جنوب/شرق/غرب قله؛ spacingM فاصله نقطه‌های روبه‌رو
+  const {n,s:so,e,w} = elev || {};
+  if(![n,so,e,w].every(v=>Number.isFinite(v)) || !(spacingM>0)) return null;
+  const gx = (e-w)/spacingM;   // شیب به سمت شرق
+  const gy = (n-so)/spacingM;  // شیب به سمت شمال
+  const slopeDeg = Math.atan(Math.hypot(gx,gy))*180/Math.PI;
+  // جهت دامنه = جهت سرازیری (برعکس گرادیان)، به‌صورت سمت قطب‌نمایی
+  let aspectDeg = Math.atan2(-gx,-gy)*180/Math.PI;
+  if(aspectDeg < 0) aspectDeg += 360;
+  return {slopeDeg, aspectDeg, aspectText: slopeDeg < 2 ? "تقریباً صاف / نامشخص" : compass(aspectDeg)};
+}
+function peakKey(peak){ return peak ? `${peak.id}|${peak.lat}|${peak.lon}|${peak.elev}` : ""; }
+async function loadTerrain(peak, seq){
+  const dLat = 500/111320;
+  const dLon = 500/(111320*Math.max(0.2, Math.cos(peak.lat*Math.PI/180)));
+  const pts = [[peak.lat+dLat,peak.lon],[peak.lat-dLat,peak.lon],[peak.lat,peak.lon+dLon],[peak.lat,peak.lon-dLon]];
+  const p = new URLSearchParams({
+    latitude:pts.map(x=>x[0].toFixed(6)).join(","),
+    longitude:pts.map(x=>x[1].toFixed(6)).join(",")
+  });
+  const res = await fetchWithTimeout(`https://api.open-meteo.com/v1/elevation?${p}`, {}, 15000);
+  if(!res.ok) throw new Error("elevation");
+  const data = await res.json();
+  const a = data.elevation;
+  if(!Array.isArray(a) || a.length < 4 || !a.slice(0,4).every(Number.isFinite)) throw new Error("elevation");
+  if(seq !== extraSeq) return;
+  terrain = {key:peakKey(peak), result:slopeAspect({n:a[0],s:a[1],e:a[2],w:a[3]},1000)};
+  renderTerrain();
+}
+function renderTerrain(){
+  const box = $("terrainBox");
+  if(!box) return;
+  if(!selectedPeak || !terrain || terrain.key !== peakKey(selectedPeak)){
+    if(selectedPeak && terrain?.key === peakKey(selectedPeak) && !terrain.result)
+      box.innerHTML = '<p class="small">برآورد شیب در دسترس نیست.</p>';
+    return;
+  }
+  const r = terrain.result;
+  if(!r){ box.innerHTML = '<p class="small">برآورد شیب در دسترس نیست.</p>'; return; }
+  box.innerHTML =
+    `<div class="value" style="font-size:21px">شیب تقریبی: ${fa(r.slopeDeg)}°</div>` +
+    `<div class="small">🧭 جهت غالب دامنه اطراف قله: <strong>${escapeHtml(r.aspectText)}</strong>` +
+    (r.slopeDeg >= 2 ? ` (${fa(Math.round(r.aspectDeg))}°)` : "") + `<br>` +
+    `برآورد از مدل ارتفاعی زمین در فاصله ۵۰۰ متری شمال/جنوب/شرق/غرب قله است، نه شیب مسیر صعود. ` +
+    `دامنه شمالی معمولاً سردتر و برف‌گیرتر از دامنه جنوبی است.</div>`;
+}
+
+const MODEL_LABELS = [
+  [/ecmwf/i, "ECMWF (اروپا)"], [/gfs/i, "GFS (آمریکا)"], [/icon/i, "ICON (آلمان)"]
+];
+async function loadMultiModel(peak, seq){
+  const p = new URLSearchParams({
+    latitude:peak.lat, longitude:peak.lon, elevation:peak.elev,
+    hourly:"temperature_2m,wind_speed_10m,wind_gusts_10m",
+    models:"ecmwf_ifs025,gfs_seamless,icon_seamless",
+    forecast_days:"7", timezone:"Asia/Tehran", wind_speed_unit:"kmh"
+  });
+  const res = await fetchWithTimeout(`https://api.open-meteo.com/v1/forecast?${p}`, {cache:"no-store"}, 20000);
+  if(!res.ok) throw new Error("models");
+  const data = await res.json();
+  if(!data?.hourly?.time?.length) throw new Error("models");
+  if(seq !== extraSeq) return;
+  multiModel = {key:peakKey(peak), hourly:data.hourly};
+  renderMultiModel();
+}
+function renderMultiModel(){
+  const box = $("modelBox");
+  if(!box || !forecast) return;
+  if(!selectedPeak || !multiModel || multiModel.key !== peakKey(selectedPeak)) return;
+  const h = multiModel.hourly;
+  if(!h){ box.innerHTML = '<p class="small">مقایسه مدل‌ها در دسترس نیست؛ تحلیل اصلی همچنان معتبر است.</p>'; return; }
+  const target = forecast.hourly.time[selectedIndex()];
+  let i = h.time.indexOf(target);
+  if(i < 0) i = Math.min(selectedIndex(), h.time.length-1);
+  const suffixes = Object.keys(h)
+    .filter(k=>k.startsWith("temperature_2m_"))
+    .map(k=>k.slice("temperature_2m_".length));
+  const rows = (suffixes.length ? suffixes : [""]).map(sfx=>{
+    const get = base => h[sfx ? `${base}_${sfx}` : base]?.[i] ?? null;
+    const label = (MODEL_LABELS.find(([re])=>re.test(sfx)) || [null, sfx || "مدل اصلی"])[1];
+    return {label, temp:get("temperature_2m"), wind:get("wind_speed_10m"), gust:get("wind_gusts_10m")};
+  }).filter(r=>r.temp != null || r.wind != null);
+  if(rows.length < 2){
+    box.innerHTML = '<p class="small">برای این نقطه فقط یک مدل داده داد؛ مقایسه چندمدلی ممکن نشد.</p>';
+    return;
+  }
+  const spread = key => {
+    const vs = rows.map(r=>r[key]).filter(v=>v != null && Number.isFinite(v));
+    return vs.length > 1 ? Math.max(...vs)-Math.min(...vs) : null;
+  };
+  const tSpread = spread("temp"), wSpread = spread("gust");
+  const uncertainty = (tSpread != null && tSpread >= 4) || (wSpread != null && wSpread >= 25)
+    ? "⚠️ اختلاف مدل‌ها زیاد است؛ پیش‌بینی این ساعت عدم قطعیت بالایی دارد و حاشیه امن بیشتری لازم است."
+    : "✅ مدل‌ها نسبتاً هم‌جهت‌اند؛ اختلاف کم یعنی اطمینان بیشتر، نه تضمین.";
+  box.innerHTML =
+    `<div style="overflow-x:auto"><table><thead><tr><th>مدل</th><th>دما</th><th>باد</th><th>تندباد</th></tr></thead><tbody>` +
+    rows.map(r=>`<tr><td>${escapeHtml(r.label)}</td><td>${fa(r.temp,1)}°C</td><td>${fa(r.wind)} km/h</td><td>${fa(r.gust)} km/h</td></tr>`).join("") +
+    `</tbody></table></div>` +
+    `<div class="small">پراکندگی مدل‌ها در ساعت انتخاب‌شده: دما ${tSpread==null?"—":fa(tSpread,1)+" درجه"}، تندباد ${wSpread==null?"—":fa(wSpread)+" km/h"}.<br>${escapeHtml(uncertainty)}</div>`;
+}
+function loadExtra(){
+  if(!selectedPeak) return;
+  const peak = selectedPeak, seq = ++extraSeq, key = peakKey(peak);
+  if(terrain?.key !== key){ terrain = null; $("terrainBox").innerHTML = '<p class="small">در حال محاسبه شیب و جهت دامنه…</p>'; }
+  if(multiModel?.key !== key){ multiModel = null; $("modelBox").innerHTML = '<p class="small">در حال دریافت مدل‌ها…</p>'; }
+  loadTerrain(peak, seq).catch(()=>{ if(seq===extraSeq){ terrain={key,result:null}; renderTerrain(); } });
+  loadMultiModel(peak, seq).catch(()=>{ if(seq===extraSeq){ multiModel={key,hourly:null}; renderMultiModel(); } });
+}
+
+async function loadElevProfile(){
   if(!forecast || !selectedPeak) return;
-  const peak=selectedPeak, i=selectedIndex();
-  const start=Math.max(0,Math.floor((peak.elev-2000)/500)*500);
+  const peak=selectedPeak, i=selectedIndex(), seq=++elevSeq;
+  const step = Number($("elevStep")?.value) === 100 ? 100 : 500;
+  const range = step === 100 ? 1000 : 2000;
+  $("elevNote").textContent = step === 100
+    ? "گام ۱۰۰ متری فقط برای ۱۰۰۰ متر زیر قله است. دقت واقعی مدل‌ها معمولاً جزئیات ۱۰۰ متری را پشتیبانی نمی‌کند؛ روند کلی دما و باد را ببین، نه اختلاف‌های کوچک هر گام را."
+    : "دما و باد برای همان مختصات، با ارتفاع‌های متفاوت از API درخواست می‌شود. گام‌ها ۵۰۰ متری‌اند، چون دقت واقعی مدل‌ها معمولاً جزئیات ۱۰۰ متری را پشتیبانی نمی‌کند.";
+  const start=Math.max(0,Math.floor((peak.elev-range)/step)*step);
   const levels=[];
-  for(let e=start;e<peak.elev;e+=500) levels.push(e);
+  for(let e=start;e<peak.elev;e+=step) levels.push(e);
   levels.push(peak.elev);
   $("profile").innerHTML=`<tr><td colspan="5">در حال دریافت پروفایل ارتفاعی…</td></tr>`;
-  try{
-    const rows=await Promise.all(levels.map(async elev=>{
-      if(elev===peak.elev) return {elev,data:forecast};
-      const res=await fetch(apiUrl(peak,elev));
-      if(!res.ok) throw new Error("profile");
-      return {elev,data:await res.json()};
-    }));
-    drawLineChart($("profileChart"),rows.map(r=>fa(r.elev)),[
-      {data:rows.map(r=>r.data.hourly.temperature_2m[i]),color:"#ffb454"},
-      {data:rows.map(r=>r.data.hourly.apparent_temperature[i]),color:"#38b6ff"},
-      {data:rows.map(r=>r.data.hourly.wind_gusts_10m[i]),color:"rgba(56,182,255,.5)",bars:true}],true);
-    $("profile").innerHTML=rows.map(({elev,data})=>{
-      const h=data.hourly;
-      return `<tr><td>${fa(elev)} متر</td><td>${fa(h.temperature_2m[i],1)}°C</td><td>${fa(h.apparent_temperature[i],1)}°C</td><td>${fa(h.wind_speed_10m[i])} km/h</td><td>${fa(h.wind_gusts_10m[i])} km/h</td></tr>`;
-    }).join("");
-  }catch{
+  const settled=await Promise.allSettled(levels.map(async elev=>{
+    if(elev===peak.elev) return {elev,data:forecast};
+    const res=await fetchWithTimeout(apiUrl(peak,elev), {}, 20000);
+    if(!res.ok) throw new Error("profile");
+    const data=await res.json();
+    if(!data?.hourly?.temperature_2m) throw new Error("profile");
+    return {elev,data};
+  }));
+  if(seq!==elevSeq) return;
+  const rows=settled.filter(x=>x.status==="fulfilled").map(x=>x.value);
+  if(rows.length<2){
     $("profile").innerHTML=`<tr><td colspan="5">پروفایل ارتفاعی در دسترس نیست؛ داده قله همچنان نمایش داده می‌شود.</td></tr>`;
+    return;
   }
+  drawLineChart($("profileChart"),rows.map(r=>fa(r.elev)),[
+    {data:rows.map(r=>r.data.hourly.temperature_2m[i]),color:"#ffb454"},
+    {data:rows.map(r=>r.data.hourly.apparent_temperature[i]),color:"#38b6ff"},
+    {data:rows.map(r=>r.data.hourly.wind_gusts_10m[i]),color:"rgba(56,182,255,.5)",bars:true}],true);
+  $("profile").innerHTML=rows.map(({elev,data})=>{
+    const h=data.hourly;
+    return `<tr><td>${fa(elev)} متر</td><td>${fa(h.temperature_2m[i],1)}°C</td><td>${fa(h.apparent_temperature[i],1)}°C</td><td>${fa(h.wind_speed_10m[i])} km/h</td><td>${fa(h.wind_gusts_10m[i])} km/h</td></tr>`;
+  }).join("");
 }
 
 $("fixElevBtn").onclick = async () => {
-  const elev = parseElevation($("fixElev").value);
-  if(!selectedPeak || !elev){ $("status").textContent = "ارتفاع اصلاح‌شده را به متر وارد کن."; return; }
+  const elev = parseNumber($("fixElev").value);
+  if(!selectedPeak || !Number.isFinite(elev) || elev<=0 || elev>9000){
+    $("analysisMsg").textContent = "ارتفاع اصلاح‌شده را به متر وارد کن (بین ۱ تا ۹۰۰۰).";
+    $("fixElev").focus(); return;
+  }
   selectedPeak = {...selectedPeak, elev:Math.round(elev), elevSource:"اصلاح دستی کاربر"};
   renderCandidates();
   $("selectedMeta").innerHTML =
-    `ارتفاع مبنا: ${fa(selectedPeak.elev)} متر — مختصات: ${selectedPeak.lat.toFixed(5)}، ${selectedPeak.lon.toFixed(5)}<br>` +
-    `منبع مکان: ${selectedPeak.source}؛ منبع ارتفاع: اصلاح دستی کاربر`;
+    `ارتفاع مبنا: ${fa(selectedPeak.elev)} متر — مختصات: <span class="ltr">${selectedPeak.lat.toFixed(5)}, ${selectedPeak.lon.toFixed(5)}</span><br>` +
+    `منبع مکان: ${escapeHtml(selectedPeak.source)}؛ منبع ارتفاع: اصلاح دستی کاربر`;
   await fetchForecast();
 };
+$("elevStep").onchange = () => loadElevProfile();
 
 const termData = [
   ["قله","بلندترین نقطه یک کوه. تحلیل هواشناسی MeHike برای همین نقطه و ارتفاعش انجام می‌شود.",
@@ -917,15 +1213,15 @@ function renderTerms(){
   $("terms").innerHTML = termData.map(([t,d,svg])=>`
     <div class="term">
       <svg viewBox="0 0 180 92" aria-hidden="true">${svg}</svg>
-      <h3>${t}</h3><p>${d}</p>
+      <h3>${escapeHtml(t)}</h3><p>${escapeHtml(d)}</p>
     </div>`).join("");
 }
 function renderCityPeaks(){
   const list = [...localPeaks].sort((a,b)=>(b.elev||0)-(a.elev||0));
   $("cityPeaks").innerHTML = list.map((item,i)=>`
     <button class="result" type="button" data-city-index="${i}">
-      <strong>${item.name}</strong>
-      <div class="meta">ارتفاع ${fa(item.elev)} متر — ${item.address || ""}<br>${item.lat != null ? `مختصات: ${item.lat.toFixed(5)}، ${item.lon.toFixed(5)}` : "مختصات دقیق هنوز ثبت نشده"}${item.note ? `<br>⚠ ${item.note}` : ""}</div>
+      <strong>${escapeHtml(item.name)}</strong>
+      <div class="meta">ارتفاع ${fa(item.elev)} متر — ${escapeHtml(item.address || "")}<br>${item.lat != null ? `مختصات: <span class="ltr">${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}</span>` : "مختصات دقیق هنوز ثبت نشده"}${item.note ? `<br>⚠ ${escapeHtml(item.note)}` : ""}</div>
     </button>`).join("");
   document.querySelectorAll("[data-city-index]").forEach(el=>{
     el.onclick = () => {
@@ -954,19 +1250,20 @@ $("search").onclick = searchPeaks;
 [$("mountain"),$("city")].forEach(input=>{
   input.addEventListener("keydown",e=>{ if(e.key==="Enter") searchPeaks(); });
 });
-$("refresh").onclick=()=>fetchForecast().catch(showError);
-$("date").onchange=()=>{render();loadProfile()};
-$("hour").onchange=()=>{render();loadProfile()};
+$("refresh").onclick=()=>fetchForecast();
+$("date").onchange=()=>{render();loadElevProfile()};
+$("hour").onchange=()=>{render();loadElevProfile()};
 $("manualUse").onclick=()=>{
   const peak={
     id:`manual-${$("manualLat").value}-${$("manualLon").value}`,
-    name:$("manualName").value.trim() || "قله دستی",
-    lat:Number($("manualLat").value), lon:Number($("manualLon").value),
-    elev:Number($("manualElev").value),
+    name:($("manualName").value.trim() || "قله دستی").slice(0,80),
+    lat:parseNumber($("manualLat").value), lon:parseNumber($("manualLon").value),
+    elev:Math.round(parseNumber($("manualElev").value)),
     elevSource:"ورودی دستی", source:"ورودی دستی"
   };
-  if(![peak.lat,peak.lon,peak.elev].every(Number.isFinite) || peak.elev<=0){
-    $("status").textContent = "مختصات یا ارتفاع دستی معتبر نیست.";
+  if(![peak.lat,peak.lon,peak.elev].every(Number.isFinite) ||
+     Math.abs(peak.lat)>90 || Math.abs(peak.lon)>180 || peak.elev<=0 || peak.elev>9000){
+    $("status").textContent = "مختصات یا ارتفاع دستی معتبر نیست؛ عرض بین ‎-۹۰ تا ۹۰، طول بین ‎-۱۸۰ تا ۱۸۰ و ارتفاع بین ۱ تا ۹۰۰۰ متر باشد.";
     return;
   }
   selectPeak(peak);
@@ -974,6 +1271,8 @@ $("manualUse").onclick=()=>{
 
 function showError(err){
   $("status").textContent="دریافت داده انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.";
+  const am=$("analysisMsg");
+  if(am) am.textContent="⚠️ دریافت داده انجام نشد. اتصال اینترنت را بررسی کن و «به‌روزرسانی داده» را بزن.";
   $("warning").classList.add("error");
   $("warning").textContent=`خطا: ${err.message}. هیچ داده ساختگی نمایش داده نمی‌شود.`;
 }
@@ -991,15 +1290,17 @@ function initMap(){
   localPeaks.filter(p=>p.lat!=null).forEach(p=>{
     const icon=L.divIcon({className:"",html:'<div class="peak-marker">🏔️</div>',iconSize:[34,34],iconAnchor:[17,17]});
     L.marker([p.lat,p.lon],{icon}).addTo(mapObj)
-      .bindTooltip(`${p.name} — ${fa(p.elev)} متر`)
+      .bindTooltip(`${escapeHtml(p.name)} — ${fa(p.elev)} متر`)
       .on("click",()=>selectPeak({...p}));
   });
   mapObj.on("click",async e=>{
     const {lat,lng}=e.latlng;
     $("mapStatus").textContent="در حال گرفتن ارتفاع این نقطه…";
     try{
-      const res=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`);
+      const res=await fetchWithTimeout(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`, {}, 15000);
+      if(!res.ok) throw new Error("elevation");
       const data=await res.json();
+      if(!Number.isFinite(data.elevation?.[0])) throw new Error("elevation");
       const elev=Math.round(data.elevation[0]);
       $("mapStatus").textContent=`نقطه انتخاب شد: ارتفاع تقریبی ${fa(elev)} متر (مدل زمینی).`;
       selectPeak({id:"map-"+Date.now(),name:"نقطه انتخاب‌شده روی نقشه",lat,lon:lng,elev,type:"peak",klass:"natural",address:"",source:"انتخاب از نقشه",elevSource:"مدل ارتفاعی Copernicus"});
@@ -1026,18 +1327,77 @@ $("locateBtn").onclick=()=>{
 
 // ---------- دفتر صعود ----------
 function dataKey(){ const pr=loadProfile(); return "mehike-data-"+(pr&&isLoggedIn()?pr.username:"guest"); }
+function sanitizeData(raw){
+  const num = v => v==null || v==="" || !Number.isFinite(Number(v)) ? null : Number(v);
+  const str = (v,max=200) => String(v ?? "").slice(0,max);
+  const seen = new Set();
+  const safeId = (v,i) => {
+    let id = Number(v);
+    if(!Number.isFinite(id) || id<=0) id = 900000000+i;
+    while(seen.has(id)) id++;
+    seen.add(id);
+    return id;
+  };
+  const journal = (Array.isArray(raw?.journal) ? raw.journal.slice(0,500) : []).map((e,i)=>({
+    id:safeId(e?.id,i), peak:str(e?.peak,80) || "قله", elev:num(e?.elev),
+    lat:num(e?.lat), lon:num(e?.lon), when:str(e?.when,30), savedAt:str(e?.savedAt,30),
+    temp:num(e?.temp), feels:num(e?.feels), wind:num(e?.wind), gust:num(e?.gust),
+    prob:num(e?.prob), rain:num(e?.rain), snow:num(e?.snow), vis:num(e?.vis),
+    risk:num(e?.risk), riskLevel:str(e?.riskLevel,30),
+    actual: e?.actual && typeof e.actual==="object" ? {
+      temp: e.actual.temp==="" || e.actual.temp==null ? "" : String(e.actual.temp).slice(0,12),
+      wind:str(e.actual.wind,30), precip:str(e.actual.precip,30),
+      note:str(e.actual.note,500), at:str(e.actual.at,30)
+    } : null
+  }));
+  const climbed = (Array.isArray(raw?.climbed) ? raw.climbed.slice(0,1000) : [])
+    .filter(e=>str(e?.name,80).trim())
+    .map((e,i)=>({
+      id:safeId(e?.id,10000+i), name:str(e.name,80),
+      count: e.count==="inf" ? "inf" : Math.min(100000, Math.max(1, Math.round(Number(e.count)) || 1))
+    }));
+  return {journal, climbed};
+}
 function loadData(){
-  try{ const d=JSON.parse(localStorage.getItem(dataKey())); if(d) return {journal:d.journal||[],climbed:d.climbed||[]}; }catch{}
+  try{ const d=JSON.parse(storeGet(dataKey())); if(d) return sanitizeData(d); }catch{}
   if(dataKey()==="mehike-data-guest"){
-    try{ return {journal:JSON.parse(localStorage.getItem("mehike-journal"))||[],climbed:JSON.parse(localStorage.getItem("mehike-climbed"))||[]}; }catch{}
+    try{ return sanitizeData({
+      journal:JSON.parse(storeGet("mehike-journal")) || [],
+      climbed:JSON.parse(storeGet("mehike-climbed")) || []
+    }); }catch{}
   }
   return {journal:[],climbed:[]};
 }
-function saveData(d){ localStorage.setItem(dataKey(),JSON.stringify(d)); }
+function saveData(d){ return storeSet(dataKey(), JSON.stringify(sanitizeData(d))); }
 function loadJournal(){ return loadData().journal; }
-function saveJournal(list){ const d=loadData(); d.journal=list; saveData(d); }
+function saveJournal(list){ const d=loadData(); d.journal=list; return saveData(d); }
+function journalStats(list){
+  const compared = (list||[]).filter(e=>{
+    const actual = e?.actual?.temp;
+    return actual!=="" && actual!=null && Number.isFinite(Number(actual)) &&
+           e.temp!=null && Number.isFinite(Number(e.temp));
+  });
+  if(!compared.length) return {count:0, meanAbsError:null, meanBias:null};
+  const diffs = compared.map(e=>Number(e.actual.temp)-Number(e.temp));
+  return {
+    count:compared.length,
+    meanAbsError:diffs.reduce((a,d)=>a+Math.abs(d),0)/diffs.length,
+    meanBias:diffs.reduce((a,d)=>a+d,0)/diffs.length
+  };
+}
+function journalStatsHtml(list){
+  const st = journalStats(list);
+  if(!st.count)
+    return '<p class="small">📊 هنوز مقایسه‌ای ثبت نشده؛ بعد از صعود، دمای واقعی را در یک مورد ذخیره‌شده ثبت کن تا میانگین خطای پیش‌بینی اینجا دیده شود.</p>';
+  const bias = Math.abs(st.meanBias) < 0.05 ? "تقریباً بدون سوگیری گرم/سرد"
+    : st.meanBias > 0 ? `به‌طور میانگین ${fa(st.meanBias,1)} درجه گرم‌تر از پیش‌بینی`
+    : `به‌طور میانگین ${fa(Math.abs(st.meanBias),1)} درجه سردتر از پیش‌بینی`;
+  return `<div class="compare">📊 <strong>آمار مقایسه پیش‌بینی و واقعیت:</strong> ${fa(st.count)} صعود مقایسه‌شده — ` +
+    `میانگین خطای دما ${fa(st.meanAbsError,1)} درجه؛ هوای واقعی ${bias} بوده است.</div>`;
+}
 $("saveForecastBtn").onclick=()=>{
   if(!forecast||!selectedPeak){ $("status").textContent="اول یک قله انتخاب کن تا پیش‌بینی‌اش ذخیره شود."; return; }
+  if(!requireUnlocked()) return;
   const i=selectedIndex(), r=risk(i);
   const entry={id:Date.now(),peak:selectedPeak.name,elev:selectedPeak.elev,lat:selectedPeak.lat,lon:selectedPeak.lon,
     when:forecast.hourly.time[i],savedAt:new Date().toISOString(),
@@ -1045,38 +1405,63 @@ $("saveForecastBtn").onclick=()=>{
     wind:val("wind_speed_10m",i),gust:val("wind_gusts_10m",i),
     prob:val("precipitation_probability",i),rain:val("rain",i),snow:val("snowfall",i),
     vis:val("visibility",i),risk:r.score,riskLevel:r.level,actual:null};
-  const list=loadJournal(); list.unshift(entry); saveJournal(list);
-  const btn=$("saveForecastBtn"); btn.textContent="✅ در دفتر صعود ذخیره شد";
-  setTimeout(()=>btn.textContent="💾 ذخیره این پیش‌بینی در دفتر صعود",2500);
+  const list=loadJournal(); list.unshift(entry);
+  const btn=$("saveForecastBtn");
+  if(!saveJournal(list)){
+    btn.textContent="⚠️ ذخیره نشد؛ حافظه گوشی پر است";
+    setTimeout(()=>btn.textContent="💾 ذخیره پیش‌بینی برای مقایسه بعد از صعود",3000);
+    return;
+  }
+  btn.textContent="✅ در دفتر صعود ذخیره شد";
+  setTimeout(()=>btn.textContent="💾 ذخیره پیش‌بینی برای مقایسه بعد از صعود",2500);
   renderJournal();
 };
 function renderJournal(){
+  if(isLockedProfile()){
+    $("journalStats").innerHTML = "";
+    $("journalList").innerHTML = '<p class="small">🔒 دفتر صعود قفل است؛ اول وارد پروفایل شو.</p>';
+    return;
+  }
   const list=loadJournal();
-  if(!list.length){ $("journalList").innerHTML='<p class="small">هنوز چیزی ذخیره نشده. بعد از تحلیل یک قله، دکمه «ذخیره این پیش‌بینی» را بزن.</p>'; return; }
+  $("journalStats").innerHTML = journalStatsHtml(list);
+  if(!list.length){ $("journalList").innerHTML='<p class="small">هنوز چیزی ذخیره نشده. بعد از تحلیل یک قله، دکمه «💾 ذخیره پیش‌بینی برای مقایسه بعد از صعود» را بزن.</p>'; return; }
   $("journalList").innerHTML=list.map(e=>`
     <div class="journal-entry">
-      <strong>🏔️ ${e.peak}</strong> <span class="small">— ${fa(e.elev)} متر</span>
-      <div class="meta">📅 پیش‌بینی برای ${e.when.replace("T"," ساعت ")}<br>
+      <strong>🏔️ ${escapeHtml(e.peak)}</strong> <span class="small">— ${fa(e.elev)} متر</span>
+      <div class="meta">📅 پیش‌بینی برای ${escapeHtml(faDigits(String(e.when||"").replace("T"," ساعت ")))}<br>
       🌡️ دما ${fa(e.temp,1)}° (احساسی ${fa(e.feels,1)}°) · 💨 باد ${fa(e.wind)} و تندباد ${fa(e.gust)} km/h<br>
-      🌧️ احتمال بارش ${fa(e.prob)}٪ · ❄️ برف ${fa(e.snow,1)} cm · 👁️ دید ${e.vis==null?"—":fa(e.vis/1000,1)+" km"} · ⚠️ شاخص خطر ${fa(e.risk)} (${e.riskLevel})</div>
-      ${e.actual?`<div class="compare">✅ هوای واقعی ثبت شد: دمای تقریبی ${e.actual.temp===""?"—":fa(Number(e.actual.temp),1)+"°"}، باد ${e.actual.wind}، بارش ${e.actual.precip}${e.actual.note?`<br>📝 ${e.actual.note}`:""}<br>
-        ${e.actual.temp!==""?`اختلاف دما با پیش‌بینی: ${fa(Math.abs(Number(e.actual.temp)-e.temp),1)} درجه ${Number(e.actual.temp)>e.temp?"گرم‌تر":"سردتر"} از پیش‌بینی بود.`:""}</div>`
+      🌧️ احتمال بارش ${fa(e.prob)}٪ · ❄️ برف ${fa(e.snow,1)} cm · 👁️ دید ${e.vis==null?"—":fa(e.vis/1000,1)+" km"} · ⚠️ شاخص خطر ${fa(e.risk)} (${escapeHtml(e.riskLevel)})</div>
+      ${e.actual?`<div class="compare">✅ هوای واقعی ثبت شد: دمای تقریبی ${e.actual.temp===""?"—":fa(Number(e.actual.temp),1)+"°"}، باد ${escapeHtml(e.actual.wind)}، بارش ${escapeHtml(e.actual.precip)}${e.actual.note?`<br>📝 ${escapeHtml(e.actual.note)}`:""}<br>
+        ${e.actual.temp!=="" && e.temp!=null?`اختلاف دما با پیش‌بینی: ${fa(Math.abs(Number(e.actual.temp)-e.temp),1)} درجه ${Number(e.actual.temp)>e.temp?"گرم‌تر":"سردتر"} از پیش‌بینی بود.`:""}</div>`
       :`<div class="actual-form">
           <div><label>دمای واقعی تقریبی قله (°C)</label><input id="at-${e.id}" inputmode="decimal" placeholder="مثلاً -8"></div>
           <div><label>باد واقعی</label><select id="aw-${e.id}"><option>کم</option><option>متوسط</option><option>شدید</option><option>خیلی شدید</option></select></div>
           <div><label>بارش واقعی</label><select id="ap-${e.id}"><option>بدون بارش</option><option>برف سبک</option><option>برف سنگین</option><option>باران</option><option>مه/کولاک</option></select></div>
         </div>
-        <div style="margin-top:10px"><label>یادداشت صعود</label><input id="an-${e.id}" placeholder="مثلاً روی یال باد خیلی بیشتر از پیش‌بینی بود"></div>
+        <div style="margin-top:10px"><label>یادداشت صعود</label><input id="an-${e.id}" placeholder="مثلاً روی یال باد خیلی بیشتر از پیش‌بینی بود" maxlength="500"></div>
         <button type="button" style="margin-top:10px" onclick="saveActual(${e.id})">✅ ثبت هوای واقعی و مقایسه</button>`}
       <button class="secondary" type="button" style="margin-top:8px" onclick="deleteEntry(${e.id})">🗑️ حذف این مورد</button>
     </div>`).join("");
 }
 function saveActual(id){
+  if(!requireUnlocked()) return;
   const list=loadJournal(), e=list.find(x=>x.id===id); if(!e) return;
-  e.actual={temp:$(`at-${id}`).value.trim(),wind:$(`aw-${id}`).value,precip:$(`ap-${id}`).value,note:$(`an-${id}`).value.trim(),at:new Date().toISOString()};
-  saveJournal(list); renderJournal();
+  const rawTemp=$(`at-${id}`).value.trim();
+  const temp = rawTemp==="" ? "" : parseNumber(rawTemp);
+  if(temp!=="" && (!Number.isFinite(temp) || temp<-60 || temp>60)){
+    $("journalMsg").textContent="دمای واقعی را عددی بین ‎-۶۰ تا ۶۰ درجه وارد کن، یا خالی بگذار.";
+    $(`at-${id}`).focus();
+    return;
+  }
+  $("journalMsg").textContent="";
+  e.actual={temp:temp===""?"":String(temp),wind:$(`aw-${id}`).value,precip:$(`ap-${id}`).value,note:$(`an-${id}`).value.trim().slice(0,500),at:new Date().toISOString()};
+  if(!saveJournal(list)) $("journalMsg").textContent="⚠️ ذخیره نشد؛ حافظه گوشی پر است.";
+  renderJournal();
 }
-function deleteEntry(id){ saveJournal(loadJournal().filter(x=>x.id!==id)); renderJournal(); }
+function deleteEntry(id){
+  if(!requireUnlocked()) return;
+  saveJournal(loadJournal().filter(x=>x.id!==id)); renderJournal();
+}
 if($("journalBtn")) $("journalBtn").onclick=()=>{
   closePanels("journalPanel");
   $("journalPanel").hidden=!$("journalPanel").hidden;
@@ -1086,7 +1471,7 @@ if($("journalBtn")) $("journalBtn").onclick=()=>{
 // ---------- صفحات ----------
 const VIEWS={
   home:["heroImg","searchPanel","warning"],
-  analysis:["backBtn","selectedPanel","riskPanel","cards","hoursPanel","profilePanel","gearPanel"],
+  analysis:["backBtn","selectedPanel","riskPanel","cards","extraPanel","hoursPanel","elevPanel","gearPanel"],
   peaks:["cityPanel"], map:["mapPanel"], journal:["journalPanel"],
   climbed:["climbedPanel"], info:["infoPanel"], profile:["profilePanel"]
 };
@@ -1122,7 +1507,7 @@ function drawLineChart(cv,labels,series,zeroLine){
   let vals=series.flatMap(s=>s.data).filter(v=>v!=null&&Number.isFinite(v));
   if(!vals.length) return;
   let min=Math.min(...vals), max=Math.max(...vals);
-  if(zeroLine){ min=Math.min(min,0); max=Math.max(max,0); }
+  if(zeroLine || series.some(sr=>sr.bars)){ min=Math.min(min,0); max=Math.max(max,0); }
   if(max-min<4){ max+=2; min-=2; }
   const X=i=>padL+iw*(labels.length===1?0.5:i/(labels.length-1));
   const Y=v=>padT+ih*(1-(v-min)/(max-min));
@@ -1170,8 +1555,9 @@ $("climbInf").onclick=()=>{
   $("climbCount").placeholder=climbInfinity?"∞":"۱";
 };
 $("climbAdd").onclick=()=>{
-  const name=$("climbName").value.trim(); if(!name){ $("climbName").focus(); return; }
-  const count=climbInfinity?"inf":Math.max(1,parseInt($("climbCount").value)||1);
+  if(!requireUnlocked()) return;
+  const name=$("climbName").value.trim().slice(0,80); if(!name){ $("climbName").focus(); return; }
+  const count=climbInfinity?"inf":Math.min(100000,Math.max(1,Math.round(parseNumber($("climbCount").value))||1));
   const list=loadClimbed();
   const ex=list.find(x=>normalize(x.name)===normalize(name));
   if(ex){ ex.count = (ex.count==="inf"||count==="inf") ? "inf" : ex.count+count; }
@@ -1182,16 +1568,26 @@ $("climbAdd").onclick=()=>{
   renderClimbed();
 };
 function changeCount(id,delta){
+  if(!requireUnlocked()) return;
   const list=loadClimbed(), e=list.find(x=>x.id===id); if(!e||e.count==="inf") return;
   e.count=Math.max(1,e.count+delta); saveClimbed(list); renderClimbed();
 }
 function toggleInf(id){
+  if(!requireUnlocked()) return;
   const list=loadClimbed(), e=list.find(x=>x.id===id); if(!e) return;
   e.count = e.count==="inf" ? 1 : "inf"; saveClimbed(list); renderClimbed();
 }
-function deleteClimbed(id){ saveClimbed(loadClimbed().filter(x=>x.id!==id)); renderClimbed(); }
+function deleteClimbed(id){
+  if(!requireUnlocked()) return;
+  saveClimbed(loadClimbed().filter(x=>x.id!==id)); renderClimbed();
+}
 function renderClimbed(){
-  $("peakNames").innerHTML=localPeaks.map(p=>`<option value="${p.name}">`).join("");
+  $("peakNames").innerHTML=localPeaks.map(p=>`<option value="${escapeHtml(p.name)}">`).join("");
+  if(isLockedProfile()){
+    $("climbStats").innerHTML="";
+    $("climbList").innerHTML='<p class="small">🔒 این بخش قفل است؛ اول وارد پروفایل شو.</p>';
+    return;
+  }
   const list=loadClimbed().sort((a,b)=>(b.count==="inf"?1e9:b.count)-(a.count==="inf"?1e9:a.count));
   const total=list.reduce((s,x)=>s+(x.count==="inf"?0:x.count),0);
   const infCount=list.filter(x=>x.count==="inf").length;
@@ -1201,7 +1597,7 @@ function renderClimbed(){
     <div class="stat"><div class="v">${fa(infCount)} ∞</div><div class="small">♾️ قله بی‌نهایت‌بار</div></div>`;
   $("climbList").innerHTML=list.length?list.map(e=>`
     <div class="climb-item"><div class="cicon">🏔️</div>
-      <div class="cname">${e.name}</div>
+      <div class="cname">${escapeHtml(e.name)}</div>
       <div class="count">
         <button type="button" onclick="changeCount(${e.id},-1)" ${e.count==="inf"?"disabled":""}>−</button>
         <div class="num">${e.count==="inf"?"∞":fa(e.count)}</div>
@@ -1216,8 +1612,8 @@ showView("home");
 
 // ---------- پروفایل محلی ----------
 const PROFILE_KEY="mehike-profile";
-function loadProfile(){ try{ return JSON.parse(localStorage.getItem(PROFILE_KEY)); }catch{ return null; } }
-function isLoggedIn(){ return sessionStorage.getItem("mehike-session")==="1"; }
+function loadProfile(){ try{ const pr=JSON.parse(storeGet(PROFILE_KEY)); return pr && pr.username ? pr : null; }catch{ return null; } }
+function isLoggedIn(){ return sessionGet("mehike-session")==="1"; }
 async function hashPass(pass,salt){
   const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pass));
   return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -1249,11 +1645,11 @@ function renderProfile(){
   }
   if(!isLoggedIn()){
     box.innerHTML=`
-      <div class="profile-head"><div class="ava">${pr.avatar}</div>
-      <div><h2 style="margin:0">${pr.name}</h2><div class="small">@${pr.username}${pr.city?" · 📍 "+pr.city:""}</div></div></div>
+      <div class="profile-head"><div class="ava">${escapeHtml(pr.avatar)}</div>
+      <div><h2 style="margin:0">${escapeHtml(pr.name)}</h2><div class="small">@${escapeHtml(pr.username)}${pr.city?" · 📍 "+escapeHtml(pr.city):""}</div></div></div>
       <p class="small" style="margin-top:14px">🔒 برای دیدن دفتر صعود و قله‌های صعودشده وارد شو.</p>
       <div class="form-grid">
-        <div><label>نام کاربری</label><input id="liUser" value="${pr.username}" autocomplete="username"></div>
+        <div><label>نام کاربری</label><input id="liUser" value="${escapeHtml(pr.username)}" autocomplete="username"></div>
         <div><label>رمز عبور</label><input id="liPass" type="password" autocomplete="current-password"></div>
       </div>
       <p class="small" id="pfMsg"></p>
@@ -1263,13 +1659,14 @@ function renderProfile(){
   const d=loadData();
   const total=d.climbed.reduce((s,x)=>s+(x.count==="inf"?0:x.count),0);
   box.innerHTML=`
-    <div class="profile-head"><div class="ava">${pr.avatar}</div>
-    <div><h2 style="margin:0">${pr.name}</h2><div class="small">@${pr.username}${pr.city?" · 📍 "+pr.city:""}<br>عضو از ${new Date(pr.createdAt).toLocaleDateString("fa-IR")}</div></div></div>
+    <div class="profile-head"><div class="ava">${escapeHtml(pr.avatar)}</div>
+    <div><h2 style="margin:0">${escapeHtml(pr.name)}</h2><div class="small">@${escapeHtml(pr.username)}${pr.city?" · 📍 "+escapeHtml(pr.city):""}<br>عضو از ${new Date(pr.createdAt).toLocaleDateString("fa-IR")}</div></div></div>
     <div class="stats">
       <div class="stat"><div class="v">${fa(d.climbed.length)}</div><div class="small">🏔️ قله صعودشده</div></div>
       <div class="stat"><div class="v">${fa(total)}</div><div class="small">🧗 مجموع صعود</div></div>
       <div class="stat"><div class="v">${fa(d.journal.length)}</div><div class="small">📒 ثبت دفتر صعود</div></div>
     </div>
+    ${journalStatsHtml(d.journal)}
     <div class="form-grid">
       <button type="button" onclick="showView('journal')">📒 دفتر صعود من</button>
       <button type="button" onclick="showView('climbed')">🏆 قله‌های صعودشده من</button>
@@ -1281,49 +1678,62 @@ function renderProfile(){
 }
 function pickAvatar(a){ pickedAvatar=a; renderProfile(); }
 async function createProfile(){
-  const name=$("pfName").value.trim(), user=$("pfUser").value.trim().toLowerCase(),
-        city=$("pfCity").value.trim(), pass=$("pfPass").value, pass2=$("pfPass2").value;
+  const name=$("pfName").value.trim().slice(0,60), user=$("pfUser").value.trim().toLowerCase(),
+        city=$("pfCity").value.trim().slice(0,60), pass=$("pfPass").value, pass2=$("pfPass2").value;
   const msg=t=>$("pfMsg").textContent=t;
+  if(!crypto?.subtle) return msg("ساخت پروفایل در این مرورگر ممکن نیست؛ برنامه را از آدرس https باز کن.");
   if(!name||!user) return msg("نام و نام کاربری را وارد کن.");
   if(!/^[a-z0-9_.-]+$/.test(user)) return msg("نام کاربری فقط حروف انگلیسی، عدد و _ . - باشد.");
   if(pass.length<4) return msg("رمز حداقل ۴ حرف باشد.");
   if(pass!==pass2) return msg("رمز و تکرارش یکی نیستند.");
   const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,"0")).join("");
   const guest=loadData();
-  localStorage.setItem(PROFILE_KEY,JSON.stringify({name,username:user,city,avatar:pickedAvatar,salt,hash:await hashPass(pass,salt),createdAt:new Date().toISOString()}));
-  sessionStorage.setItem("mehike-session","1");
+  if(!storeSet(PROFILE_KEY,JSON.stringify({name,username:user,city,avatar:pickedAvatar,salt,hash:await hashPass(pass,salt),createdAt:new Date().toISOString()})))
+    return msg("پروفایل ذخیره نشد؛ حافظه گوشی پر است.");
+  sessionSet("mehike-session","1");
   saveData(guest);
   updateProfileBtn(); renderProfile();
 }
 async function loginProfile(){
   const pr=loadProfile();
+  if(!pr){ renderProfile(); return; }
   const user=$("liUser").value.trim().toLowerCase(), pass=$("liPass").value;
   if(user!==pr.username || await hashPass(pass,pr.salt)!==pr.hash){
     $("pfMsg").textContent="نام کاربری یا رمز اشتباه است."; return;
   }
-  sessionStorage.setItem("mehike-session","1");
+  sessionSet("mehike-session","1");
   updateProfileBtn(); renderProfile();
 }
 function logoutProfile(){
-  sessionStorage.removeItem("mehike-session");
+  sessionRemove("mehike-session");
+  // پاک‌کردن داده خصوصی از صفحه تا بعد از خروج در DOM نماند
+  $("journalList").innerHTML=""; $("journalStats").innerHTML="";
+  $("climbList").innerHTML=""; $("climbStats").innerHTML="";
   updateProfileBtn(); renderProfile();
 }
 function exportBackup(){
+  if(!requireUnlocked()) return;
   const blob=new Blob([JSON.stringify({profile:loadProfile(),data:loadData(),exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download="mehike-backup.json"; a.click();
   URL.revokeObjectURL(a.href);
 }
 function importBackup(ev){
+  if(!requireUnlocked()) return;
   const f=ev.target.files[0]; if(!f) return;
+  if(f.size > 2*1024*1024){ $("pfMsg").textContent="فایل پشتیبان بیش از حد بزرگ است."; return; }
   f.text().then(t=>{
     try{
       const j=JSON.parse(t);
-      if(j.data) saveData({journal:j.data.journal||[],climbed:j.data.climbed||[]});
-      $("pfMsg").textContent="✅ اطلاعات بازیابی شد.";
+      const data = j?.data && typeof j.data==="object" ? j.data : null;
+      if(!data || (!Array.isArray(data.journal) && !Array.isArray(data.climbed)))
+        throw new Error("bad backup");
+      // saveData داده را پاک‌سازی و محدود می‌کند؛ پروفایل و رمز از فایل وارد نمی‌شود
+      if(!saveData(data)) throw new Error("storage");
       renderProfile();
-    }catch{ $("pfMsg").textContent="فایل پشتیبان خوانده نشد."; }
-  });
+      $("pfMsg").textContent="✅ اطلاعات بازیابی شد.";
+    }catch{ $("pfMsg").textContent="فایل پشتیبان خوانده نشد یا معتبر نیست."; }
+  }).catch(()=>{ $("pfMsg").textContent="فایل پشتیبان خوانده نشد."; });
 }
 updateProfileBtn();
 
