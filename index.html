@@ -90,6 +90,26 @@
     .journal-entry .meta{color:var(--muted);line-height:1.9;font-size:13px}
     .actual-form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
     @media(max-width:760px){.actual-form{grid-template-columns:1fr 1fr}}
+    .view-hidden{display:none!important}
+    body{padding-bottom:86px}
+    .tabbar{position:fixed;bottom:0;left:0;right:0;z-index:1000;display:grid;grid-template-columns:repeat(6,1fr);background:rgba(8,19,31,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+    .tabbar button{background:none;border:0;color:var(--muted);font-size:11px;font-weight:700;padding:6px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+    .tabbar button .tic{font-size:21px;line-height:1}
+    .tabbar button.active{color:var(--accent2);background:rgba(255,180,84,.13)}
+    .backbtn{width:auto;padding:9px 16px;margin:4px 0 10px}
+    .chartbox{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0}
+    .chartbox h3{margin:0 0 8px;font-size:15px;color:var(--accent2)}
+    .chartbox canvas{width:100%;height:210px;display:block}
+    .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:6px}
+    .climb-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}
+    .climb-item .cicon{font-size:28px;width:52px;height:52px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:rgba(79,209,197,.14);border-radius:14px}
+    .climb-item .cname{flex:1;font-weight:800;font-size:16px}
+    .count{display:flex;align-items:center;gap:8px}
+    .count button{width:36px;height:36px;padding:0;border-radius:999px;font-size:18px}
+    .count .num{min-width:44px;text-align:center;font-size:19px;font-weight:900;color:var(--accent2)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+    .stat{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+    .stat .v{font-size:26px;font-weight:900;color:var(--accent2)}
     .compare{margin-top:10px;background:rgba(79,209,197,.1);border:1px solid rgba(79,209,197,.35);border-radius:12px;padding:10px 12px;line-height:1.9;font-size:14px}
     [hidden]{display:none!important}
     @media(max-width:760px){
@@ -111,16 +131,10 @@
         <div class="sub">هواشناسی کوهستان‌های ایران بر اساس ارتفاع قله</div>
       </div>
     </div>
-    <div class="badge">نسخه 0.6.1</div>
+    <div class="badge">نسخه 0.7</div>
   </header>
 
-  <img class="hero" src="hero.svg" alt="تصویر کوهستان">
-  <div class="nav">
-    <button id="cityBtn" type="button">🏔 قله‌های شهرها</button>
-    <button id="mapBtn" class="mapBtn" type="button">🗺️ انتخاب از نقشه</button>
-    <button id="journalBtn" class="journalBtn" type="button">📒 دفتر صعود</button>
-    <button id="infoBtn" class="infoBtn" type="button">ℹ️ اطلاعات</button>
-  </div>
+  <img class="hero" id="heroImg" src="hero.svg" alt="تصویر کوهستان">
 
   <section class="panel" id="cityPanel" hidden>
     <h2 style="margin-top:0">قله‌های شهر</h2>
@@ -153,7 +167,21 @@
     <div id="journalList"></div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="climbedPanel" hidden>
+    <h2 style="margin-top:0">🏆 قله‌های صعودشده</h2>
+    <p class="small">اسم قله و تعداد صعودت را ثبت کن. اگر تعدادش آن‌قدر زیاد است که نشمرده‌ای، ∞ را بزن.</p>
+    <div class="stats" id="climbStats"></div>
+    <div class="search" style="grid-template-columns:1.4fr .7fr auto">
+      <div><label for="climbName">نام قله</label><input id="climbName" list="peakNames" placeholder="مثلاً اربابا" autocomplete="off"><datalist id="peakNames"></datalist></div>
+      <div><label for="climbCount">تعداد صعود</label><input id="climbCount" inputmode="numeric" placeholder="۱"></div>
+      <button id="climbInf" class="secondary" type="button" title="بی‌نهایت">∞</button>
+    </div>
+    <button id="climbAdd" type="button" style="margin-top:12px">➕ ثبت قله صعودشده</button>
+    <div id="climbList"></div>
+  </section>
+
+  <section class="panel" id="searchPanel">
+    <h2 style="margin-top:0">🔍 جست‌وجوی قله</h2>
     <div class="search">
       <div>
         <label for="mountain">نام کوه یا قله</label>
@@ -193,6 +221,7 @@
     </div>
   </section>
 
+  <button class="secondary backbtn view-hidden" id="backBtn" type="button">⬅️ بازگشت</button>
   <section class="panel" id="selectedPanel" hidden>
     <div class="selected-peak">
       <img src="logo.svg" alt="">
@@ -226,13 +255,19 @@
   <section class="grid" id="cards" hidden></section>
 
   <section class="panel" id="hoursPanel" hidden>
-    <h2>پیش‌بینی ساعتی روز انتخاب‌شده</h2>
+    <h2>📈 نمودار ساعتی روز انتخاب‌شده</h2>
+    <div class="chartbox"><h3>🌡️ دما و دمای احساسی (°C)</h3><canvas id="tempChart"></canvas>
+    <div class="legend"><span>🟠 دما</span><span>🔵 دمای احساسی</span><span>خط‌چین: صفر درجه</span></div></div>
+    <div class="chartbox"><h3>💨 باد و تندباد (km/h) و احتمال بارش (٪)</h3><canvas id="windChart"></canvas>
+    <div class="legend"><span>🟦 تندباد</span><span>🟩 باد</span><span>🟪 احتمال بارش</span></div></div>
     <div class="hours" id="hours"></div>
   </section>
 
   <section class="panel" id="profilePanel" hidden>
     <h2>پروفایل ارتفاعی تقریبی</h2>
     <p class="small">دما و باد برای همان مختصات، با ارتفاع‌های متفاوت از API درخواست می‌شود. گام‌ها ۵۰۰ متری‌اند، چون دقت واقعی مدل‌ها معمولاً جزئیات ۱۰۰ متری را پشتیبانی نمی‌کند.</p>
+    <div class="chartbox"><h3>🏔️ دما و باد در ارتفاع‌های مختلف</h3><canvas id="profileChart"></canvas>
+    <div class="legend"><span>🟠 دما</span><span>🔵 دمای احساسی</span><span>🟦 تندباد</span></div></div>
     <div style="overflow-x:auto"><table>
       <thead><tr><th>ارتفاع</th><th>دما</th><th>دمای احساسی</th><th>باد</th><th>تندباد</th></tr></thead>
       <tbody id="profile"></tbody>
@@ -253,6 +288,14 @@
     جست‌وجوی قله: پایگاه محلی MeHike برای برخی قله‌های کردستان، به‌همراه OpenStreetMap، Nominatim و Overpass. ارتفاع: برچسب ارتفاع OpenStreetMap و مدل ارتفاعی Copernicus از طریق Open-Meteo. هواشناسی: Open-Meteo. احتمال رعدوبرق به‌صورت درصد ساختگی نمایش داده نمی‌شود؛ فقط سطح هشدار بر اساس کد وضعیت هوا و CAPE نشان داده می‌شود.
   </footer>
 </main>
+<nav class="tabbar" id="tabbar">
+  <button type="button" data-view="home" class="active"><span class="tic">🏠</span>خانه</button>
+  <button type="button" data-view="peaks"><span class="tic">🏔️</span>قله‌ها</button>
+  <button type="button" data-view="map"><span class="tic">🗺️</span>نقشه</button>
+  <button type="button" data-view="journal"><span class="tic">📒</span>دفتر صعود</button>
+  <button type="button" data-view="climbed"><span class="tic">🏆</span>صعودشده‌ها</button>
+  <button type="button" data-view="info"><span class="tic">ℹ️</span>اطلاعات</button>
+</nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -585,6 +628,7 @@ function renderCandidates(){
 async function selectPeak(peak){
   if(peak.lat == null || peak.lon == null){
     $("status").textContent = `برای ${peak.name} هنوز مختصات دقیق ثبت نشده؛ تحلیل هوا بدون مختصات انجام نمی‌شود. اگر ترک GPS یا مختصات قله را داری، به Muse بده تا اضافه کند.`;
+    showView("home");
     $("status").scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
@@ -605,7 +649,7 @@ async function selectPeak(peak){
     `منبع مکان: ${peak.source}؛ منبع ارتفاع: ${peak.elevSource || "دستی"} — ` +
     `<a href="https://www.openstreetmap.org/?mlat=${peak.lat}&mlon=${peak.lon}#map=13/${peak.lat}/${peak.lon}" target="_blank" rel="noreferrer">مشاهده روی نقشه</a>`;
   $("fixElev").value = peak.elev;
-  $("selectedPanel").scrollIntoView({behavior:"smooth", block:"start"});
+  showView("analysis");
   await fetchForecast();
 }
 
@@ -782,6 +826,7 @@ function render(){
 
   renderGear(i);
   renderHours();
+  drawHourlyCharts();
 }
 
 function renderHours(){
@@ -812,6 +857,10 @@ async function loadProfile(){
       if(!res.ok) throw new Error("profile");
       return {elev,data:await res.json()};
     }));
+    drawLineChart($("profileChart"),rows.map(r=>fa(r.elev)),[
+      {data:rows.map(r=>r.data.hourly.temperature_2m[i]),color:"#ffb454"},
+      {data:rows.map(r=>r.data.hourly.apparent_temperature[i]),color:"#38b6ff"},
+      {data:rows.map(r=>r.data.hourly.wind_gusts_10m[i]),color:"rgba(56,182,255,.5)",bars:true}],true);
     $("profile").innerHTML=rows.map(({elev,data})=>{
       const h=data.hourly;
       return `<tr><td>${fa(elev)} متر</td><td>${fa(h.temperature_2m[i],1)}°C</td><td>${fa(h.apparent_temperature[i],1)}°C</td><td>${fa(h.wind_speed_10m[i])} km/h</td><td>${fa(h.wind_gusts_10m[i])} km/h</td></tr>`;
@@ -873,12 +922,12 @@ function renderCityPeaks(){
   });
 }
 function closePanels(except){ ["cityPanel","mapPanel","journalPanel","infoPanel"].forEach(id=>{ if(id!==except) $(id).hidden=true; }); }
-$("cityBtn").onclick = () => {
+if($("cityBtn")) $("cityBtn").onclick = () => {
   closePanels("cityPanel");
   $("cityPanel").hidden = !$("cityPanel").hidden;
   if(!$("cityPanel").hidden){ renderCityPeaks(); $("cityPanel").scrollIntoView({behavior:"smooth"}); }
 };
-$("infoBtn").onclick = () => {
+if($("infoBtn")) $("infoBtn").onclick = () => {
   closePanels("infoPanel");
   $("infoPanel").hidden = !$("infoPanel").hidden;
   if(!$("infoPanel").hidden) $("infoPanel").scrollIntoView({behavior:"smooth"});
@@ -945,7 +994,7 @@ function initMap(){
   mapReady=true;
   setTimeout(()=>mapObj.invalidateSize(),80);
 }
-$("mapBtn").onclick=()=>{
+if($("mapBtn")) $("mapBtn").onclick=()=>{
   closePanels("mapPanel");
   $("mapPanel").hidden=!$("mapPanel").hidden;
   if(!$("mapPanel").hidden){ initMap(); $("mapPanel").scrollIntoView({behavior:"smooth"}); }
@@ -975,7 +1024,8 @@ $("saveForecastBtn").onclick=()=>{
     prob:val("precipitation_probability",i),rain:val("rain",i),snow:val("snowfall",i),
     vis:val("visibility",i),risk:r.score,riskLevel:r.level,actual:null};
   const list=loadJournal(); list.unshift(entry); saveJournal(list);
-  $("status").textContent=`💾 پیش‌بینی ${entry.peak} در دفتر صعود ذخیره شد. بعد از صعود هوای واقعی را آنجا ثبت کن.`;
+  const btn=$("saveForecastBtn"); btn.textContent="✅ در دفتر صعود ذخیره شد";
+  setTimeout(()=>btn.textContent="💾 ذخیره این پیش‌بینی در دفتر صعود",2500);
   renderJournal();
 };
 function renderJournal(){
@@ -1005,11 +1055,141 @@ function saveActual(id){
   saveJournal(list); renderJournal();
 }
 function deleteEntry(id){ saveJournal(loadJournal().filter(x=>x.id!==id)); renderJournal(); }
-$("journalBtn").onclick=()=>{
+if($("journalBtn")) $("journalBtn").onclick=()=>{
   closePanels("journalPanel");
   $("journalPanel").hidden=!$("journalPanel").hidden;
   if(!$("journalPanel").hidden){ renderJournal(); $("journalPanel").scrollIntoView({behavior:"smooth"}); }
 };
+
+// ---------- صفحات ----------
+const VIEWS={
+  home:["heroImg","searchPanel","warning"],
+  analysis:["backBtn","selectedPanel","riskPanel","cards","hoursPanel","profilePanel","gearPanel"],
+  peaks:["cityPanel"], map:["mapPanel"], journal:["journalPanel"],
+  climbed:["climbedPanel"], info:["infoPanel"]
+};
+let currentView="home";
+function showView(name){
+  currentView=name;
+  const all=[...new Set(Object.values(VIEWS).flat())];
+  all.forEach(id=>{ const el=$(id); if(el) el.classList.toggle("view-hidden",!VIEWS[name].includes(id)); });
+  ["cityPanel","mapPanel","journalPanel","climbedPanel","infoPanel"].forEach(id=>{ $(id).hidden = !VIEWS[name].includes(id); });
+  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(name==="map") initMap();
+  if(name==="peaks") renderCityPeaks();
+  if(name==="journal") renderJournal();
+  if(name==="climbed") renderClimbed();
+}
+document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+$("backBtn").onclick=()=>showView("home");
+
+// ---------- نمودارها ----------
+function setupCanvas(cv){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth||600, h=210;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
+  ctx.font="11px system-ui"; return {ctx,w,h};
+}
+function drawLineChart(cv,labels,series,zeroLine){
+  if(!cv) return;
+  const {ctx,w,h}=setupCanvas(cv);
+  const padL=34,padR=10,padT=14,padB=24, iw=w-padL-padR, ih=h-padT-padB;
+  let vals=series.flatMap(s=>s.data).filter(v=>v!=null&&Number.isFinite(v));
+  if(!vals.length) return;
+  let min=Math.min(...vals), max=Math.max(...vals);
+  if(zeroLine){ min=Math.min(min,0); max=Math.max(max,0); }
+  if(max-min<4){ max+=2; min-=2; }
+  const X=i=>padL+iw*(labels.length===1?0.5:i/(labels.length-1));
+  const Y=v=>padT+ih*(1-(v-min)/(max-min));
+  ctx.strokeStyle="rgba(169,191,209,.25)"; ctx.fillStyle="#a9bfd1"; ctx.lineWidth=1;
+  for(let g=0;g<=4;g++){ const v=min+(max-min)*g/4, y=Y(v);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke();
+    ctx.fillText(String(Math.round(v)),6,y+4); }
+  if(zeroLine && min<0 && max>0){ ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(padL,Y(0)); ctx.lineTo(w-padR,Y(0)); ctx.stroke(); ctx.setLineDash([]); }
+  labels.forEach((lb,i)=>{ if(i%3===0||i===labels.length-1){ ctx.fillStyle="#a9bfd1"; ctx.fillText(lb,X(i)-8,h-6); } });
+  series.forEach(sr=>{
+    if(sr.bars){ ctx.fillStyle=sr.color;
+      sr.data.forEach((v,i)=>{ if(v==null) return; const bw=Math.max(3,iw/labels.length*0.55);
+        ctx.fillRect(X(i)-bw/2,Y(Math.max(v,min)),bw,Math.max(1,Y(min)-Y(Math.max(v,min)))); });
+      return; }
+    ctx.strokeStyle=sr.color; ctx.lineWidth=2.4; ctx.beginPath(); let started=false;
+    sr.data.forEach((v,i)=>{ if(v==null) return; if(!started){ctx.moveTo(X(i),Y(v));started=true;} else ctx.lineTo(X(i),Y(v)); });
+    ctx.stroke();
+    ctx.fillStyle=sr.color;
+    sr.data.forEach((v,i)=>{ if(v==null||i%3!==0) return; ctx.beginPath(); ctx.arc(X(i),Y(v),3,0,7); ctx.fill(); });
+  });
+}
+function drawHourlyCharts(){
+  if(!forecast) return;
+  const day=$("date").value, idx=[];
+  forecast.hourly.time.forEach((t,i)=>{ if(t.startsWith(day)) idx.push(i); });
+  const labels=idx.map(i=>forecast.hourly.time[i].slice(11,13));
+  drawLineChart($("tempChart"),labels,[
+    {data:idx.map(i=>val("temperature_2m",i)),color:"#ffb454"},
+    {data:idx.map(i=>val("apparent_temperature",i)),color:"#38b6ff"}],true);
+  drawLineChart($("windChart"),labels,[
+    {data:idx.map(i=>val("wind_gusts_10m",i)),color:"rgba(56,182,255,.55)",bars:true},
+    {data:idx.map(i=>val("wind_speed_10m",i)),color:"#42d392"},
+    {data:idx.map(i=>val("precipitation_probability",i)),color:"#c792ff"}],false);
+}
+
+// ---------- قله‌های صعودشده ----------
+const CLIMBED_KEY="mehike-climbed";
+function loadClimbed(){ try{ return JSON.parse(localStorage.getItem(CLIMBED_KEY))||[]; }catch{ return []; } }
+function saveClimbed(l){ localStorage.setItem(CLIMBED_KEY,JSON.stringify(l)); }
+let climbInfinity=false;
+$("climbInf").onclick=()=>{
+  climbInfinity=!climbInfinity;
+  $("climbInf").style.outline=climbInfinity?"3px solid var(--accent2)":"";
+  $("climbCount").disabled=climbInfinity;
+  $("climbCount").placeholder=climbInfinity?"∞":"۱";
+};
+$("climbAdd").onclick=()=>{
+  const name=$("climbName").value.trim(); if(!name){ $("climbName").focus(); return; }
+  const count=climbInfinity?"inf":Math.max(1,parseInt($("climbCount").value)||1);
+  const list=loadClimbed();
+  const ex=list.find(x=>normalize(x.name)===normalize(name));
+  if(ex){ ex.count = (ex.count==="inf"||count==="inf") ? "inf" : ex.count+count; }
+  else list.push({id:Date.now(),name,count});
+  saveClimbed(list);
+  $("climbName").value=""; $("climbCount").value="";
+  if(climbInfinity) $("climbInf").click();
+  renderClimbed();
+};
+function changeCount(id,delta){
+  const list=loadClimbed(), e=list.find(x=>x.id===id); if(!e||e.count==="inf") return;
+  e.count=Math.max(1,e.count+delta); saveClimbed(list); renderClimbed();
+}
+function toggleInf(id){
+  const list=loadClimbed(), e=list.find(x=>x.id===id); if(!e) return;
+  e.count = e.count==="inf" ? 1 : "inf"; saveClimbed(list); renderClimbed();
+}
+function deleteClimbed(id){ saveClimbed(loadClimbed().filter(x=>x.id!==id)); renderClimbed(); }
+function renderClimbed(){
+  $("peakNames").innerHTML=localPeaks.map(p=>`<option value="${p.name}">`).join("");
+  const list=loadClimbed().sort((a,b)=>(b.count==="inf"?1e9:b.count)-(a.count==="inf"?1e9:a.count));
+  const total=list.reduce((s,x)=>s+(x.count==="inf"?0:x.count),0);
+  const infCount=list.filter(x=>x.count==="inf").length;
+  $("climbStats").innerHTML=`
+    <div class="stat"><div class="v">${fa(list.length)}</div><div class="small">🏔️ قله متفاوت</div></div>
+    <div class="stat"><div class="v">${fa(total)}</div><div class="small">🧗 مجموع صعود شمرده‌شده</div></div>
+    <div class="stat"><div class="v">${fa(infCount)} ∞</div><div class="small">♾️ قله بی‌نهایت‌بار</div></div>`;
+  $("climbList").innerHTML=list.length?list.map(e=>`
+    <div class="climb-item"><div class="cicon">🏔️</div>
+      <div class="cname">${e.name}</div>
+      <div class="count">
+        <button type="button" onclick="changeCount(${e.id},-1)" ${e.count==="inf"?"disabled":""}>−</button>
+        <div class="num">${e.count==="inf"?"∞":fa(e.count)}</div>
+        <button type="button" onclick="changeCount(${e.id},1)" ${e.count==="inf"?"disabled":""}>+</button>
+        <button class="secondary" type="button" title="بی‌نهایت" onclick="toggleInf(${e.id})">∞</button>
+        <button class="secondary" type="button" title="حذف" onclick="deleteClimbed(${e.id})">🗑️</button>
+      </div>
+    </div>`).join("")
+    :'<p class="small">هنوز قله‌ای ثبت نشده. اولین صعودت را بالا ثبت کن 🏆</p>';
+}
+showView("home");
 
 </script>
 </body>
