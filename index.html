@@ -139,7 +139,7 @@
       </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
-      <div class="badge">نسخه 0.8</div>
+      <div class="badge">نسخه 0.8.1</div>
       <button class="secondary avatar-btn" id="profileBtn" type="button">👤 پروفایل</button>
     </div>
   </header>
@@ -1113,12 +1113,12 @@ function setupCanvas(cv){
   const dpr=window.devicePixelRatio||1, w=cv.clientWidth||600, h=210;
   cv.width=w*dpr; cv.height=h*dpr;
   const ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
-  ctx.font="11px system-ui"; return {ctx,w,h};
+  ctx.font="11px system-ui"; ctx.textAlign="left"; ctx.direction="ltr"; return {ctx,w,h};
 }
 function drawLineChart(cv,labels,series,zeroLine){
   if(!cv) return;
   const {ctx,w,h}=setupCanvas(cv);
-  const padL=34,padR=10,padT=14,padB=24, iw=w-padL-padR, ih=h-padT-padB;
+  const padL=42,padR=10,padT=14,padB=24, iw=w-padL-padR, ih=h-padT-padB;
   let vals=series.flatMap(s=>s.data).filter(v=>v!=null&&Number.isFinite(v));
   if(!vals.length) return;
   let min=Math.min(...vals), max=Math.max(...vals);
