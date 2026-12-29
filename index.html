@@ -11,6 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     :root{
       --bg:#08131f; --panel:#10233a; --panel2:#173453; --text:#f2f7fb; --muted:#a9bfd1;
@@ -70,6 +71,26 @@
     .term p{margin:0;color:var(--muted);line-height:1.9;font-size:14px}
     .term svg{width:100%;height:92px;display:block}
     @media(max-width:760px){.terms{grid-template-columns:1fr}}
+    .nav{grid-template-columns:repeat(4,1fr)}
+    .nav button.mapBtn{background:linear-gradient(135deg,#42d392,#4fd1c5);color:#04231c}
+    .nav button.journalBtn{background:linear-gradient(135deg,#ffb454,#ffca57);color:#2b1a00}
+    @media(max-width:760px){.nav{grid-template-columns:1fr 1fr}}
+    #map{height:420px;border-radius:16px;border:1px solid var(--line);z-index:0}
+    .peak-marker{background:rgba(8,19,31,.85);border:2px solid var(--accent2);border-radius:999px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px}
+    .gear-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+    @media(max-width:760px){.gear-grid{grid-template-columns:1fr}}
+    .gear-item{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:12px}
+    .gear-item .gic{font-size:30px;line-height:1.2;flex:0 0 auto;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:rgba(255,180,84,.14);border-radius:14px}
+    .gear-item strong{display:block;font-size:15px}
+    .gear-item .why{color:var(--muted);font-size:13px;line-height:1.8}
+    .gear-item label{display:flex;gap:6px;align-items:center;margin-top:6px;color:var(--accent);cursor:pointer}
+    .gear-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+    .gear-cat{margin:16px 0 4px;font-size:16px;color:var(--accent2)}
+    .journal-entry{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+    .journal-entry .meta{color:var(--muted);line-height:1.9;font-size:13px}
+    .actual-form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+    @media(max-width:760px){.actual-form{grid-template-columns:1fr 1fr}}
+    .compare{margin-top:10px;background:rgba(79,209,197,.1);border:1px solid rgba(79,209,197,.35);border-radius:12px;padding:10px 12px;line-height:1.9;font-size:14px}
     [hidden]{display:none!important}
     @media(max-width:760px){
       .grid{grid-template-columns:repeat(2,1fr)}
@@ -90,12 +111,14 @@
         <div class="sub">هواشناسی کوهستان‌های ایران بر اساس ارتفاع قله</div>
       </div>
     </div>
-    <div class="badge">نسخه 0.5.2</div>
+    <div class="badge">نسخه 0.6</div>
   </header>
 
   <img class="hero" src="hero.svg" alt="تصویر کوهستان">
   <div class="nav">
     <button id="cityBtn" type="button">🏔 قله‌های شهرها</button>
+    <button id="mapBtn" class="mapBtn" type="button">🗺️ انتخاب از نقشه</button>
+    <button id="journalBtn" class="journalBtn" type="button">📒 دفتر صعود</button>
     <button id="infoBtn" class="infoBtn" type="button">ℹ️ اطلاعات</button>
   </div>
 
@@ -115,6 +138,20 @@
     <div class="terms" id="terms" hidden></div>
   </section>
 
+
+  <section class="panel" id="mapPanel" hidden>
+    <h2 style="margin-top:0">🗺️ انتخاب قله از روی نقشه</h2>
+    <p class="small">نشان‌های 🏔 قله‌های ذخیره‌شده بانه‌اند؛ روی هرکدام بزن تا تحلیلش باز شود. روی هر نقطه دیگر نقشه هم بزنی، مختصات و ارتفاع همان نقطه گرفته و تحلیل می‌شود. نقشه نیاز به اینترنت دارد.</p>
+    <div id="map"></div>
+    <button class="secondary" id="locateBtn" type="button" style="margin-top:12px">📍 موقعیت فعلی من</button>
+    <p class="small" id="mapStatus"></p>
+  </section>
+
+  <section class="panel" id="journalPanel" hidden>
+    <h2 style="margin-top:0">📒 دفتر صعود</h2>
+    <p class="small">پیش‌بینی‌هایی که ذخیره کرده‌ای اینجاست. بعد از صعود، هوای واقعی را ثبت کن تا با پیش‌بینی مقایسه شود. داده‌ها فقط روی همین گوشی ذخیره می‌شوند.</p>
+    <div id="journalList"></div>
+  </section>
 
   <section class="panel">
     <div class="search">
@@ -165,6 +202,7 @@
         <div style="display:flex;gap:8px;align-items:end;margin-top:10px;flex-wrap:wrap">
           <div><label for="fixElev">اگر ارتفاع اشتباه است، اصلاحش کن (متر)</label><input id="fixElev" inputmode="numeric" style="max-width:180px"></div>
           <button class="secondary" id="fixElevBtn" type="button">تحلیل با ارتفاع اصلاح‌شده</button>
+          <button id="saveForecastBtn" type="button">💾 ذخیره این پیش‌بینی در دفتر صعود</button>
         </div>
       </div>
     </div>
@@ -202,8 +240,9 @@
   </section>
 
   <section class="panel" id="gearPanel" hidden>
-    <h2>پیشنهاد اولیه لباس و تجهیزات</h2>
-    <ul id="gear"></ul>
+    <h2>🎒 پیشنهاد لباس و تجهیزات</h2>
+    <p class="small">بر اساس دمای احساسی، باد، بارش و دید همین ساعت. تیک بزن تا چیزی جا نماند.</p>
+    <div id="gear"></div>
   </section>
 
   <div class="notice" id="warning">
@@ -215,6 +254,7 @@
   </footer>
 </main>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const fa = (n, digits=0) => n == null || Number.isNaN(Number(n)) ? "—" : Number(n).toLocaleString("fa-IR",{maximumFractionDigits:digits,minimumFractionDigits:digits});
@@ -668,17 +708,41 @@ function risk(i){
 }
 
 function gear(i){
-  const feels=val("apparent_temperature",i), gust=val("wind_gusts_10m",i), snow=val("snowfall",i);
+  const feels=val("apparent_temperature",i), temp=val("temperature_2m",i), gust=val("wind_gusts_10m",i), snow=val("snowfall",i);
   const rain=val("rain",i), prob=val("precipitation_probability",i), vis=val("visibility",i), uv=val("uv_index",i);
-  const items=["چراغ پیشانی و باتری اضافه","آب و خوراکی کافی","نقشه/ترک آفلاین و پاوربانک","کیت کمک‌های اولیه و پتوی نجات"];
-  if(feels<=5) items.push("لایه پایه گرم، لایه میانی و کاپشن پر یا الیاف");
-  if(feels<=-10) items.push("دستکش دولایه، کلاه گرم، بالاکلاوا و جوراب پشمی اضافه");
-  if(gust>=35) items.push("بادگیر/گورتکس کاملاً ضدباد و محافظ صورت");
-  if(prob>=30 || rain>0) items.push("پوشش ضدآب کامل و کاور کوله");
-  if(snow>0) items.push("گتر، کفش مناسب برف و بررسی نیاز به کرامپون/یخ‌شکن بر اساس مسیر");
-  if(vis!=null && vis<1000) items.push("قطب‌نما و آمادگی ناوبری در دید کم؛ به GPS تنها تکیه نکن");
-  if(uv>=6) items.push("عینک آفتابی کوهستان و ضدآفتاب");
-  return [...new Set(items)];
+  const items=[
+    {cat:"ایمنی و ناوبری",icon:"🔦",title:"چراغ پیشانی و باتری اضافه",why:"حتی برای صعود روزانه؛ تأخیر در فرود محتمل است."},
+    {cat:"ایمنی و ناوبری",icon:"🗺️",title:"نقشه/ترک آفلاین و پاوربانک",why:"در کوهستان آنتن و اینترنت قابل اعتماد نیست."},
+    {cat:"ایمنی و ناوبری",icon:"🧭",title:"قطب‌نما",why:"پشتیبان ناوبری وقتی GPS یا دید از کار می‌افتد."},
+    {cat:"ایمنی و ناوبری",icon:"⛑️",title:"کیت کمک‌های اولیه و پتوی نجات",why:"برای توقف اجباری و افت دما."},
+    {cat:"خوراک و آب",icon:"💧",title:"آب کافی + قمقمه اضافه",why:"در سرما تشنگی کمتر حس می‌شود ولی کم‌آبی خطرناک است."},
+    {cat:"خوراک و آب",icon:"🍫",title:"خوراکی پرانرژی و غذای اضافه",why:"برای تأخیر و مصرف انرژی بیشتر در باد و سرما."},
+    {cat:"خوراک و آب",icon:"☕",title:"فلاسک نوشیدنی گرم",why:"در توقف‌ها دمای بدن را نگه می‌دارد."}
+  ];
+  if(feels<=10) items.push({cat:"پوشاک",icon:"🧥",title:"لایه پایه گرم + لایه میانی + کاپشن پر/الیاف",why:`دمای احساسی قله ${fa(feels)} درجه است.`});
+  if(feels<=-5) items.push({cat:"پوشاک",icon:"🧤",title:"دستکش دولایه و دستکش اضافه خشک",why:"دست خیس در باد سریع بی‌حس می‌شود."},
+    {cat:"پوشاک",icon:"🧣",title:"کلاه گرم، بالاکلاوا و محافظ گردن",why:"بخش زیادی از گرما از سر و گردن می‌رود."},
+    {cat:"پوشاک",icon:"🧦",title:"جوراب پشمی اضافه",why:"برای تعویض در قله یا خیس شدن پا."});
+  if(feels<=-15) items.push({cat:"پوشاک",icon:"🥶",title:"کاپشن پر سنگین و شلوار گرم دولایه",why:`سرمای احساسی شدید: ${fa(feels)} درجه.`});
+  if(gust>=35) items.push({cat:"پوشاک",icon:"🌬️",title:"بادگیر/گورتکس کاملاً ضدباد + محافظ صورت",why:`تندباد تا ${fa(gust)} کیلومتر بر ساعت پیش‌بینی شده.`});
+  if(prob>=30 || rain>0) items.push({cat:"پوشاک",icon:"🌧️",title:"پوشش ضدآب کامل و کاور کوله",why:`احتمال بارش ${fa(prob)}٪ است.`});
+  if(snow>0 || temp<=0) items.push({cat:"تجهیزات فنی",icon:"🥾",title:"کفش مناسب برف و گتر",why:"جلوگیری از ورود برف به کفش و خیس شدن پا."});
+  if(snow>0) items.push({cat:"تجهیزات فنی",icon:"🧊",title:"بررسی کرامپون/یخ‌شکن و باتوم",why:"بر اساس شیب و یخ‌زدگی مسیر؛ اگر مسیر یخ دارد بدون آن نرو."});
+  if(vis!=null && vis<1000) items.push({cat:"ایمنی و ناوبری",icon:"🌫️",title:"آمادگی ناوبری در دید کم",why:`دید حدود ${fa(vis)} متر است؛ مسیر برگشت را از قبل مشخص کن.`});
+  if(uv>=4) items.push({cat:"پوشاک",icon:"🕶️",title:"عینک آفتابی کوهستان و ضدآفتاب",why:`شاخص UV ${fa(uv,1)} است و در برف بازتاب شدیدتر می‌شود.`});
+  if(selectedPeak && selectedPeak.elev>=3500) items.push({cat:"ایمنی و ناوبری",icon:"🏔️",title:"برنامه هم‌هوایی و زمان برگشت مشخص",why:"در ارتفاع بالا علائم ارتفاع‌زدگی را جدی بگیر."});
+  return items;
+}
+function renderGear(i){
+  const items=gear(i), cats=[...new Set(items.map(x=>x.cat))];
+  const catIcon={"پوشاک":"👕","تجهیزات فنی":"⛏️","ایمنی و ناوبری":"🦺","خوراک و آب":"🎒"};
+  $("gear").innerHTML=cats.map(cat=>`
+    <h3 class="gear-cat">${catIcon[cat]||"🎒"} ${cat}</h3>
+    <div class="gear-grid">${items.filter(x=>x.cat===cat).map(x=>`
+      <div class="gear-item"><div class="gic">${x.icon}</div>
+        <div><strong>${x.title}</strong><div class="why">${x.why}</div>
+        <label><input type="checkbox"> برداشتم ✅</label></div>
+      </div>`).join("")}</div>`).join("");
 }
 
 function card(iconName,label,value,unit="",small=""){
@@ -716,7 +780,7 @@ function render(){
     card("clock","زمان پیش‌بینی",forecast.hourly.time[i].slice(11,16),"",forecast.hourly.time[i].slice(0,10))
   ].join("");
 
-  $("gear").innerHTML=gear(i).map(x=>`<li>${x}</li>`).join("");
+  renderGear(i);
   renderHours();
 }
 
@@ -851,6 +915,97 @@ function showError(err){
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
+// ---------- نقشه ----------
+let mapObj=null, mapReady=false;
+function initMap(){
+  if(mapReady){ setTimeout(()=>mapObj.invalidateSize(),80); return; }
+  if(typeof L==="undefined"){ $("mapStatus").textContent="نقشه بارگذاری نشد؛ اتصال اینترنت را بررسی کن."; return; }
+  mapObj=L.map("map").setView([35.99,46.02],10);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:"© OpenStreetMap"}).addTo(mapObj);
+  localPeaks.filter(p=>p.lat!=null).forEach(p=>{
+    const icon=L.divIcon({className:"",html:'<div class="peak-marker">🏔️</div>',iconSize:[34,34],iconAnchor:[17,17]});
+    L.marker([p.lat,p.lon],{icon}).addTo(mapObj)
+      .bindTooltip(`${p.name} — ${fa(p.elev)} متر`)
+      .on("click",()=>selectPeak({...p}));
+  });
+  mapObj.on("click",async e=>{
+    const {lat,lng}=e.latlng;
+    $("mapStatus").textContent="در حال گرفتن ارتفاع این نقطه…";
+    try{
+      const res=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`);
+      const data=await res.json();
+      const elev=Math.round(data.elevation[0]);
+      $("mapStatus").textContent=`نقطه انتخاب شد: ارتفاع تقریبی ${fa(elev)} متر (مدل زمینی).`;
+      selectPeak({id:"map-"+Date.now(),name:"نقطه انتخاب‌شده روی نقشه",lat,lon:lng,elev,type:"peak",klass:"natural",address:"",source:"انتخاب از نقشه",elevSource:"مدل ارتفاعی Copernicus"});
+    }catch{ $("mapStatus").textContent="ارتفاع این نقطه گرفته نشد؛ دوباره تلاش کن."; }
+  });
+  mapReady=true;
+  setTimeout(()=>mapObj.invalidateSize(),80);
+}
+$("mapBtn").onclick=()=>{
+  $("mapPanel").hidden=!$("mapPanel").hidden;
+  if(!$("mapPanel").hidden){ initMap(); $("mapPanel").scrollIntoView({behavior:"smooth"}); }
+};
+$("locateBtn").onclick=()=>{
+  if(!navigator.geolocation){ $("mapStatus").textContent="موقعیت‌یابی در این مرورگر در دسترس نیست."; return; }
+  $("mapStatus").textContent="در حال پیدا کردن موقعیت تو…";
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const {latitude,longitude}=pos.coords;
+    if(mapObj){ mapObj.setView([latitude,longitude],13);
+      L.marker([latitude,longitude]).addTo(mapObj).bindPopup("📍 موقعیت تو").openPopup(); }
+    $("mapStatus").textContent="موقعیت تو روی نقشه نشان داده شد.";
+  },()=>{ $("mapStatus").textContent="اجازه موقعیت داده نشد یا GPS در دسترس نیست."; },{enableHighAccuracy:true,timeout:15000});
+};
+
+// ---------- دفتر صعود ----------
+const JOURNAL_KEY="mehike-journal";
+function loadJournal(){ try{ return JSON.parse(localStorage.getItem(JOURNAL_KEY))||[]; }catch{ return []; } }
+function saveJournal(list){ localStorage.setItem(JOURNAL_KEY,JSON.stringify(list)); }
+$("saveForecastBtn").onclick=()=>{
+  if(!forecast||!selectedPeak){ $("status").textContent="اول یک قله انتخاب کن تا پیش‌بینی‌اش ذخیره شود."; return; }
+  const i=selectedIndex(), r=risk(i);
+  const entry={id:Date.now(),peak:selectedPeak.name,elev:selectedPeak.elev,lat:selectedPeak.lat,lon:selectedPeak.lon,
+    when:forecast.hourly.time[i],savedAt:new Date().toISOString(),
+    temp:val("temperature_2m",i),feels:val("apparent_temperature",i),
+    wind:val("wind_speed_10m",i),gust:val("wind_gusts_10m",i),
+    prob:val("precipitation_probability",i),rain:val("rain",i),snow:val("snowfall",i),
+    vis:val("visibility",i),risk:r.score,riskLevel:r.level,actual:null};
+  const list=loadJournal(); list.unshift(entry); saveJournal(list);
+  $("status").textContent=`💾 پیش‌بینی ${entry.peak} در دفتر صعود ذخیره شد. بعد از صعود هوای واقعی را آنجا ثبت کن.`;
+  renderJournal();
+};
+function renderJournal(){
+  const list=loadJournal();
+  if(!list.length){ $("journalList").innerHTML='<p class="small">هنوز چیزی ذخیره نشده. بعد از تحلیل یک قله، دکمه «ذخیره این پیش‌بینی» را بزن.</p>'; return; }
+  $("journalList").innerHTML=list.map(e=>`
+    <div class="journal-entry">
+      <strong>🏔️ ${e.peak}</strong> <span class="small">— ${fa(e.elev)} متر</span>
+      <div class="meta">📅 پیش‌بینی برای ${e.when.replace("T"," ساعت ")}<br>
+      🌡️ دما ${fa(e.temp,1)}° (احساسی ${fa(e.feels,1)}°) · 💨 باد ${fa(e.wind)} و تندباد ${fa(e.gust)} km/h<br>
+      🌧️ احتمال بارش ${fa(e.prob)}٪ · ❄️ برف ${fa(e.snow,1)} cm · 👁️ دید ${e.vis==null?"—":fa(e.vis/1000,1)+" km"} · ⚠️ شاخص خطر ${fa(e.risk)} (${e.riskLevel})</div>
+      ${e.actual?`<div class="compare">✅ هوای واقعی ثبت شد: دمای تقریبی ${e.actual.temp===""?"—":fa(Number(e.actual.temp),1)+"°"}، باد ${e.actual.wind}، بارش ${e.actual.precip}${e.actual.note?`<br>📝 ${e.actual.note}`:""}<br>
+        ${e.actual.temp!==""?`اختلاف دما با پیش‌بینی: ${fa(Math.abs(Number(e.actual.temp)-e.temp),1)} درجه ${Number(e.actual.temp)>e.temp?"گرم‌تر":"سردتر"} از پیش‌بینی بود.`:""}</div>`
+      :`<div class="actual-form">
+          <div><label>دمای واقعی تقریبی قله (°C)</label><input id="at-${e.id}" inputmode="decimal" placeholder="مثلاً -8"></div>
+          <div><label>باد واقعی</label><select id="aw-${e.id}"><option>کم</option><option>متوسط</option><option>شدید</option><option>خیلی شدید</option></select></div>
+          <div><label>بارش واقعی</label><select id="ap-${e.id}"><option>بدون بارش</option><option>برف سبک</option><option>برف سنگین</option><option>باران</option><option>مه/کولاک</option></select></div>
+        </div>
+        <div style="margin-top:10px"><label>یادداشت صعود</label><input id="an-${e.id}" placeholder="مثلاً روی یال باد خیلی بیشتر از پیش‌بینی بود"></div>
+        <button type="button" style="margin-top:10px" onclick="saveActual(${e.id})">✅ ثبت هوای واقعی و مقایسه</button>`}
+      <button class="secondary" type="button" style="margin-top:8px" onclick="deleteEntry(${e.id})">🗑️ حذف این مورد</button>
+    </div>`).join("");
+}
+function saveActual(id){
+  const list=loadJournal(), e=list.find(x=>x.id===id); if(!e) return;
+  e.actual={temp:$(`at-${id}`).value.trim(),wind:$(`aw-${id}`).value,precip:$(`ap-${id}`).value,note:$(`an-${id}`).value.trim(),at:new Date().toISOString()};
+  saveJournal(list); renderJournal();
+}
+function deleteEntry(id){ saveJournal(loadJournal().filter(x=>x.id!==id)); renderJournal(); }
+$("journalBtn").onclick=()=>{
+  $("journalPanel").hidden=!$("journalPanel").hidden;
+  if(!$("journalPanel").hidden){ renderJournal(); $("journalPanel").scrollIntoView({behavior:"smooth"}); }
+};
+
 </script>
 </body>
 </html>
